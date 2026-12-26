@@ -2,7 +2,7 @@
 
 Order food by chatting. Twiggy Genie is a food delivery backend, an MCP server that exposes it to any AI client, and Genie, a web chat that orders through those same MCP tools. It never adds a dish that breaks your diet or allergens, and never orders without your yes.
 
-**Live app:** not deployed yet
+**Live app:** [twiggy-genie-one-rouge.vercel.app](https://twiggy-genie-one-rouge.vercel.app). Click **Use the demo account** to try it without signing up.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) has the diagrams, data model and trade-offs.
 
@@ -30,12 +30,12 @@ Add a [Gemini API key](https://aistudio.google.com/apikey) to `.env` to use the 
 
 ## Connect to the MCP server
 
-The endpoint is `/mcp`, over Streamable HTTP, with a bearer token for each user.
+The endpoint is `https://twiggy-genie-one-rouge.vercel.app/mcp`, over Streamable HTTP, with a bearer token for each user. For a local copy, use `http://localhost:3000` instead.
 
 **Get a test token.** This creates a new user and returns a token:
 
 ```bash
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-genie-one-rouge.vercel.app/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"jain","allergens":["peanut"],"city":"Mumbai","budget":500}'
 ```
@@ -45,7 +45,7 @@ curl -X POST http://localhost:3000/api/eval/token \
 **Use it**, for example from Claude Code:
 
 ```bash
-claude mcp add --transport http twiggy http://localhost:3000/mcp --header "Authorization: Bearer YOUR_TOKEN"
+claude mcp add --transport http twiggy https://twiggy-genie-one-rouge.vercel.app/mcp --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
 | Tool                 | What it does                                                  |
