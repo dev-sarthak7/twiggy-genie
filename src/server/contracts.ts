@@ -70,7 +70,18 @@ export const signupInput = credentials.extend({ profile: profileFields });
 export const loginInput = credentials;
 export const profileUpdateInput = profileFields.partial();
 
-export const chatInput = z.object({ text: z.string().trim().min(1).max(1000) });
+export const chatId = z.uuid();
+export const chatInput = z.object({
+  chat_id: chatId,
+  text: z.string().trim().min(1).max(1000),
+});
+
+/** One row of the user's list of past chats. */
+export interface ChatSummary {
+  id: string;
+  title: string;
+  updated_at: string;
+}
 
 export type ProfileInput = z.infer<typeof profileFields>;
 

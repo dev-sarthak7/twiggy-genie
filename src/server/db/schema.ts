@@ -191,14 +191,19 @@ export const orderItems = pgTable(
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
 );
 
-/** One running conversation per user. Kept server-side because it is the record of consent. */
-export const chats = pgTable('chats', {
-  userId: uuid('user_id')
-    .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  messages: jsonb('messages').$type<UIMessage[]>().notNull(),
-  updatedAt: instant('updated_at').notNull().defaultNow(),
-});
+/** A user's conversations. Kept server-side because they are the record of consent. */
+export const chats = pgTable(
+  'chats',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    messages: jsonb('messages').$type<UIMessage[]>().notNull(),
+    updatedAt: instant('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('chats_user_updated_idx').on(t.userId, t.updatedAt)],
+);
 
 export type Profile = typeof profiles.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;

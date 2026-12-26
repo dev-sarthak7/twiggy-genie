@@ -1,18 +1,19 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { simulateReadableStream, type UIMessage } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { and, desc, eq, gt, lt } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { isPlainYes } from '@/lib/plain-yes';
 import { textOf, toolCallsIn } from '@/lib/tool-outcome';
 import { addToCartInput } from '@/server/contracts';
 import type { Db } from '@/server/db/client';
 import { confirmations, dishes, restaurants } from '@/server/db/schema';
-import { isPlainYes } from '@/server/genie/consent';
 import { withFallback } from '@/server/genie/fallback';
 import { buildInstructions } from '@/server/genie/instructions';
 import { streamTurn } from '@/server/genie/turn';
 import type { CurrentUser } from '@/server/services/auth';
 import { addToCart } from '@/server/services/cart';
-import { clearChat, loadChat, saveChat } from '@/server/services/chats';
+import { findChat, findLatestChat, listChats, saveChat } from '@/server/services/chats';
 import { listOrders, listPastOrders } from '@/server/services/orders';
 import { createTestDb, createUser } from './support';
 
@@ -133,6 +134,11 @@ async function startWithCart({ quantity = 1 } = {}) {
 
 const PREVIEW: Step = { tool: 'preview_order' };
 
+const conversationAbout = (request: string): UIMessage[] => [
+  { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text: request }] },
+  { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: 'Sure.' }] },
+];
+
 // ---------------------------------------------------------------- tests
 
 describe('isPlainYes', () => {
@@ -145,6 +151,8 @@ describe('isPlainYes', () => {
     'Sounds good!',
     'हाँ',
     'जी, ऑर्डर कर दो',
+    'यस ऑर्डर कर दीजिए',
+    'yes go ahead and place the order',
   ])('accepts %j', (text) => expect(isPlainYes(text)).toBe(true));
 
   it.each([
@@ -152,6 +160,9 @@ describe('isPlainYes', () => {
     'yes, but make it two',
     'ok, add a naan',
     'yes 2 of them',
+    'yes two of them',
+    'yes and a naan',
+    'हाँ दो प्लेट',
     'is it ok for a peanut allergy?',
     'yes, swap the paneer',
     'don’t place it yet, ok',
@@ -232,19 +243,59 @@ describe('a model outage', () => {
     expect((await chat.say('and now?', 'Yes, back again.')).text).toBe('Yes, back again.');
   });
 
+  const refuses = async () => Promise.reject(new Error('503 high demand'));
+  const staysSilent = ({ abortSignal }: { abortSignal?: AbortSignal }) =>
+    rejectWhenAborted(abortSignal);
+  const answerOf = (text: string) => ({
+    stream: simulateReadableStream({ chunks: toStreamParts(text) }),
+  });
+  const modelThat = (doStream: MockLanguageModelV4['doStream']) =>
+    new MockLanguageModelV4({ doStream });
+
   it.each([
-    ['fails', () => Promise.reject(new Error('503 high demand'))],
-    ['never answers', (signal?: AbortSignal) => rejectWhenAborted(signal)],
-  ])('switches to the backup model when the first one %s', async (_, misbehave) => {
-    const primary = new MockLanguageModelV4({
-      doStream: ({ abortSignal }) => misbehave(abortSignal),
+    ['fails', refuses],
+    ['stays silent', staysSilent],
+  ])('asks the backup model when the first one %s', async (_, misbehave) => {
+    const answer = answerOf('Hello from backup');
+    const model = withFallback([modelThat(misbehave), modelThat(async () => answer)], {
+      nextAfterMs: 20,
+      giveUpAfterMs: 1_000,
     });
-    const answer = {
-      stream: simulateReadableStream({ chunks: toStreamParts('Hello from backup') }),
-    };
-    const backup = new MockLanguageModelV4({ doStream: async () => answer });
-    const model = withFallback([primary, backup], { answerMs: 20, lastAnswerMs: 1_000 });
     expect(await model.doStream({ prompt: [] })).toBe(answer);
+  });
+
+  it('still takes a slow answer from the first model, and stops the backup', async () => {
+    const answer = answerOf('Sorry, that took a while');
+    const slow = modelThat(async () => {
+      await sleep(60);
+      return answer;
+    });
+    const backup = modelThat(staysSilent);
+    const model = withFallback([slow, backup], { nextAfterMs: 20, giveUpAfterMs: 1_000 });
+    expect(await model.doStream({ prompt: [] })).toBe(answer);
+    expect(slow.doStreamCalls[0]?.abortSignal?.aborted).toBe(false);
+    expect(backup.doStreamCalls[0]?.abortSignal?.aborted).toBe(true);
+  });
+
+  it('gives up when every model stays silent', async () => {
+    const model = withFallback([modelThat(staysSilent), modelThat(staysSilent)], {
+      nextAfterMs: 10,
+      giveUpAfterMs: 50,
+    });
+    await expect(model.doStream({ prompt: [] })).rejects.toThrow('No model answered');
+  });
+
+  it('asks no other model once the user has left', async () => {
+    const backup = modelThat(async () => answerOf('Too late'));
+    const model = withFallback([modelThat(staysSilent), backup], {
+      nextAfterMs: 1_000,
+      giveUpAfterMs: 2_000,
+    });
+    const user = new AbortController();
+    const reply = model.doStream({ prompt: [], abortSignal: user.signal });
+    user.abort(new Error('left'));
+    await expect(reply).rejects.toThrow('left');
+    expect(backup.doStreamCalls).toHaveLength(0);
   });
 });
 
@@ -269,15 +320,51 @@ describe('agent context', () => {
     expect(pastOrders).toMatchObject([{ times: 1, items: [{ dish_id: dish.id }] }]);
     expect(buildInstructions(chat.user, pastOrders, new Date())).toContain(dish.id);
   });
+});
 
-  it('stores one conversation per user', async () => {
-    const { chat } = await startWithCart();
+describe('past chats', () => {
+  it('keeps every conversation, newest first, titled by its first message', async () => {
+    const { id: userId } = await createUser(db);
+    const lunch = { id: crypto.randomUUID(), messages: conversationAbout('get me lunch') };
+    const dinner = { id: crypto.randomUUID(), messages: conversationAbout('get me dinner') };
+    await saveChat(db, userId, lunch);
+    await saveChat(db, userId, dinner);
+    expect(await listChats(db, userId)).toMatchObject([
+      { id: dinner.id, title: 'get me dinner' },
+      { id: lunch.id, title: 'get me lunch' },
+    ]);
+
+    const longer = { ...lunch, messages: [...lunch.messages, ...conversationAbout('now a naan')] };
+    await saveChat(db, userId, longer);
+    expect(await findLatestChat(db, userId)).toEqual(longer);
+    expect(await listChats(db, userId)).toHaveLength(2);
+  });
+
+  it('never shows or overwrites a chat that belongs to someone else', async () => {
+    const owner = await createUser(db);
     const other = await createUser(db);
-    await chat.say('hello', 'Hi!');
-    await saveChat(db, chat.user.id, chat.history);
-    expect(await loadChat(db, chat.user.id)).toEqual(chat.history);
-    expect(await loadChat(db, other.id)).toEqual([]);
-    await clearChat(db, chat.user.id);
-    expect(await loadChat(db, chat.user.id)).toEqual([]);
+    const chat = { id: crypto.randomUUID(), messages: conversationAbout('get me lunch') };
+    await saveChat(db, owner.id, chat);
+
+    expect(await findChat(db, other.id, chat.id)).toBeNull();
+    expect(await listChats(db, other.id)).toEqual([]);
+    await saveChat(db, other.id, { id: chat.id, messages: conversationAbout('mine now') });
+    expect(await findChat(db, owner.id, chat.id)).toEqual(chat);
+  });
+
+  it('does not list a chat whose first message failed', async () => {
+    const { id: userId } = await createUser(db);
+    await saveChat(db, userId, { id: crypto.randomUUID(), messages: [] });
+    expect(await listChats(db, userId)).toEqual([]);
+  });
+
+  it('refuses a yes in a reopened chat once the cart has changed elsewhere', async () => {
+    const { chat, dish } = await startWithCart();
+    await chat.say('get me lunch', PREVIEW, 'Shall I place it?');
+    // Meanwhile, in another chat or in the cart panel.
+    await addToCart(db, chat.user, addToCartInput.parse({ dish_id: dish.id, quantity: 3 }));
+    const { outcomes } = await chat.say('yes', chat.place, 'The cart changed.');
+    expect(outcomes[0]).toMatchObject({ code: 'CART_CHANGED' });
+    expect(await chat.orderCount()).toBe(0);
   });
 });

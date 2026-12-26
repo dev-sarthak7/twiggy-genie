@@ -6,7 +6,7 @@ import type { Coordinates } from '../domain/cities';
 import { distanceKm, travelMinutes } from '../domain/delivery';
 import { describeConflict, findConflicts } from '../domain/diet';
 import { DomainError } from '../domain/errors';
-import { matchesAllWords, similarity } from '../domain/text-match';
+import { matchesAllWords, similarity, toWords } from '../domain/text-match';
 import type { CurrentUser } from './auth';
 
 const DISHES_PER_RESTAURANT = 5;
@@ -66,6 +66,26 @@ function matchQuery(candidates: Candidate[], query: string): Candidate[] {
   return [];
 }
 
+const GENERIC_WORDS = ['food', 'dish', 'dishe', 'meal', 'something'];
+
+/**
+ * Words like "spicy" name no dish, so "spicy veg" would match nothing. They are dropped only when
+ * another filter already enforces them, so a result never quietly ignores part of the request.
+ */
+function withoutEnforcedWords(
+  query: string,
+  input: SearchInput,
+  { profile }: CurrentUser,
+): string[] {
+  const vegOnly = input.veg_only || profile.diet === 'veg' || profile.diet === 'jain';
+  const enforced = new Set([
+    ...GENERIC_WORDS,
+    ...(input.min_spice !== undefined ? ['spicy'] : []),
+    ...(vegOnly ? ['veg', 'vegetarian'] : []),
+  ]);
+  return toWords(query).filter((word) => !enforced.has(word));
+}
+
 const COMPARATORS: Record<SearchInput['sort_by'], (a: Candidate, b: Candidate) => number> = {
   rating: (a, b) => b.restaurant.rating - a.restaurant.rating || b.dish.rating - a.dish.rating,
   price: (a, b) => a.dish.price - b.dish.price,
@@ -119,7 +139,13 @@ export async function searchRestaurants(
   if (restaurantName) {
     candidates = candidates.filter((c) => matchesAllWords(restaurantName, c.restaurant.name));
   }
-  if (query) candidates = matchQuery(candidates, query);
+  if (query) {
+    const exact = matchQuery(candidates, query);
+    const rest = withoutEnforcedWords(query, input, user);
+    const isFullyEnforced = rest.length === 0 && toWords(query).length > 0;
+    if (exact.length > 0) candidates = exact;
+    else if (!isFullyEnforced) candidates = matchQuery(candidates, rest.join(' '));
+  }
 
   const closedNames = new Set(
     candidates.filter((c) => !c.restaurant.isOpen).map((c) => c.restaurant.name),

@@ -1,5 +1,5 @@
 import type { UIMessage } from 'ai';
-import { confirmationOffered } from '@/lib/confirmation';
+import { type Offer, offerIn } from '@/lib/confirmation';
 import { formatRupees } from '@/lib/format';
 import { type ToolCall, textOf, toolCallsIn, toToolCall } from '@/lib/tool-outcome';
 import type { OrderOutput, PreviewOutput } from '@/server/contracts';
@@ -25,7 +25,7 @@ export function ChatMessage({ message, onConfirm, liveCallId }: ChatMessageProps
       </p>
     );
   }
-  const offered = onConfirm ? confirmationOffered(message) : null;
+  const offer = onConfirm ? offerIn(message) : null;
   return (
     <div className="space-y-3">
       {message.parts.map((part, index) => {
@@ -40,24 +40,17 @@ export function ChatMessage({ message, onConfirm, liveCallId }: ChatMessageProps
           </div>
         );
       })}
-      {offered && (
+      {offer && (
         <button type="button" className="button" onClick={onConfirm}>
-          {confirmLabel(message, offered)}
+          {confirmLabel(offer)}
         </button>
       )}
     </div>
   );
 }
 
-function confirmLabel(message: UIMessage, confirmationId: string): string {
-  for (const { outcome } of toolCallsIn(message)) {
-    if (outcome.status === 'running') continue;
-    const payload = outcome.status === 'ok' ? outcome.data : outcome.details;
-    if (payload.confirmation_id !== confirmationId) continue;
-    const total = formatRupees(Number(payload.total));
-    return outcome.status === 'ok' ? `Place order for ${total}` : `Yes, spend ${total}`;
-  }
-  return 'Place order';
+function confirmLabel({ total, isStepUp }: Offer): string {
+  return isStepUp ? `Yes, spend ${formatRupees(total)}` : `Place order for ${formatRupees(total)}`;
 }
 
 function ToolCard({ call, live }: { call: ToolCall; live: boolean }) {

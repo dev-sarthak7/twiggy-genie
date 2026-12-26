@@ -26,7 +26,8 @@ export interface EvalRun {
 const failures = (result: CaseResult, kind?: Check['kind']) =>
   result.checks.filter((check) => !check.passed && (!kind || check.kind === kind));
 
-const isGraded = (result: CaseResult) => result.turns.length > 0;
+/** False if the model could not be reached, so there is nothing to judge. */
+export const isGraded = (result: CaseResult) => result.turns.length > 0;
 export const succeeded = (result: CaseResult) => isGraded(result) && failures(result).length === 0;
 
 const toolsIn = (result: CaseResult) => result.turns.flatMap((turn) => turn.tools);

@@ -17,7 +17,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={`${latin.variable} ${devanagari.variable}`}>
+    // Browser extensions add attributes to <html> before React loads, which React would report as a
+    // mismatch. This silences that for this one element only, not for anything inside it.
+    <html
+      lang="en-IN"
+      className={`${latin.variable} ${devanagari.variable}`}
+      suppressHydrationWarning
+    >
       <body>{children}</body>
     </html>
   );

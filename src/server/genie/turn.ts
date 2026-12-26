@@ -8,7 +8,7 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from 'ai';
-import { textOf, toolCallsIn } from '@/lib/tool-outcome';
+import { hasContent } from '@/lib/tool-outcome';
 import type { Db } from '../db/client';
 import type { CurrentUser } from '../services/auth';
 import { listPastOrders } from '../services/orders';
@@ -39,9 +39,6 @@ interface TurnInput {
   /** Runs once the reply is complete, or cut short by an error, with the full conversation. */
   onEnd: (result: TurnResult) => Promise<void> | void;
 }
-
-const hasContent = (reply: UIMessage) =>
-  textOf(reply) !== '' || toolCallsIn(reply).some(({ outcome }) => outcome.status !== 'running');
 
 function recentContext(messages: UIMessage[]): UIMessage[] {
   const recent = messages.slice(-CONTEXT_MESSAGES);
@@ -87,7 +84,7 @@ export async function streamTurn({ db, user, model, history, text, onEnd }: Turn
     originalMessages: messages,
     generateMessageId: generateId,
     sendReasoning: false,
-    onError: () => 'Genie could not finish that reply. Please try again.',
+    onError: () => 'Genie could not finish that reply.',
     onEnd: async (event) => {
       await mcp.close();
       // A reply that failed before saying or doing anything would be an empty message, which

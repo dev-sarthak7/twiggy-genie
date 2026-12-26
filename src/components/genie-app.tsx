@@ -6,12 +6,16 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { callApi, errorMessageFrom, messageOf } from '@/lib/api-client';
 import { formatRupees, humanise } from '@/lib/format';
-import { textOf, toolCallsIn } from '@/lib/tool-outcome';
+import { spokenReply } from '@/lib/speech';
+import { hasContent, textOf, toolCallsIn } from '@/lib/tool-outcome';
 import type { CartOutput } from '@/server/contracts';
+import type { StoredChat } from '@/server/services/chats';
 import { CartPanel } from './cart-panel';
+import { ChatHistory } from './chat-history';
 import { ChatMessage, findLiveCallId } from './chat-message';
 import { Composer } from './composer';
 import { DIET_LABELS, type ProfileView } from './profile-fields';
+import { useSpeaker } from './use-voice';
 
 const STARTERS = [
   'Something spicy under ₹300',
@@ -23,40 +27,81 @@ const STARTERS = [
 /** The server keeps the history, so only the new message is sent. */
 const transport = new DefaultChatTransport<UIMessage>({
   api: '/api/chat',
-  prepareSendMessagesRequest: ({ messages }) => {
+  prepareSendMessagesRequest: ({ id, messages }) => {
     const latest = messages.at(-1);
-    return { body: { text: latest ? textOf(latest) : '' } };
+    return { body: { chat_id: id, text: latest ? textOf(latest) : '' } };
   },
 });
 
 interface GenieAppProps {
   profile: ProfileView;
-  initialMessages: UIMessage[];
+  initialChat: StoredChat;
   initialCart: CartOutput;
 }
 
-export function GenieApp({ profile, initialMessages, initialCart }: GenieAppProps) {
-  const chat = useChat({ messages: initialMessages, transport });
+/** What fills the main column. On a wide screen the cart has a column of its own. */
+type View = 'chat' | 'history' | 'cart';
+
+/** The chat stays mounted while hidden, so a half-typed message is not lost. */
+const MAIN_DISPLAY: Record<View, string> = {
+  chat: 'grid',
+  history: 'hidden',
+  cart: 'hidden lg:grid',
+};
+
+export function GenieApp({ profile, initialChat, initialCart }: GenieAppProps) {
+  const speaker = useSpeaker();
+  /** Null until the user decides. Speaking to Genie turns it on, unless they turned it off. */
+  const [readAloud, setReadAloud] = useState<boolean | null>(null);
+  const [openChat, setOpenChat] = useState(initialChat);
+  // A new id makes the hook start over with that chat's messages.
+  const chat = useChat({
+    id: openChat.id,
+    messages: openChat.messages,
+    transport,
+    onFinish: ({ message, isAbort, isError, isDisconnect }) => {
+      if (!readAloud || isAbort || isError || isDisconnect) return;
+      const spoken = spokenReply(message);
+      if (spoken) speaker.speak(spoken.text, spoken.language);
+    },
+  });
   const { messages, status } = chat;
   const busy = status === 'submitted' || status === 'streaming';
   const cart = useCart(initialCart, messages);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [resetError, setResetError] = useState<string | null>(null);
+  const [view, setView] = useState<View>('chat');
+  const toggle = (target: View) => setView(view === target ? 'chat' : target);
 
-  const send = (text: string) => void chat.sendMessage({ text });
-
-  async function startNewChat() {
-    setResetError(null);
-    try {
-      await callApi('/api/chat', 'DELETE');
-      chat.setMessages([]);
-      chat.clearError();
-    } catch (failure) {
-      setResetError(messageOf(failure));
-    }
+  function send(text: string) {
+    speaker.stop();
+    void chat.sendMessage({ text });
   }
 
-  const problem = resetError ?? (chat.error ? readChatError(chat.error) : null);
+  /** Asks the last message again. The server forgot the failed attempt, so nothing is repeated. */
+  function retry() {
+    speaker.stop();
+    void chat.regenerate();
+  }
+
+  function changeReadAloud(on: boolean) {
+    setReadAloud(on);
+    if (!on) speaker.stop();
+  }
+
+  function startListening() {
+    speaker.stop();
+    setReadAloud((current) => current ?? true);
+  }
+
+  function showChat(next: StoredChat) {
+    speaker.stop();
+    setOpenChat(next);
+    setView('chat');
+  }
+
+  /** The old chat is already saved, so this only moves on to an empty one. */
+  const startNewChat = () => showChat({ id: crypto.randomUUID(), messages: [] });
+
+  const problem = chat.error ? readChatError(chat.error) : null;
   return (
     <div className="grid h-dvh grid-cols-1 grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_24rem]">
       <header className="flex items-center justify-between gap-3 border-b border-steel-line px-5 py-3">
@@ -73,24 +118,38 @@ export function GenieApp({ profile, initialMessages, initialCart }: GenieAppProp
         </div>
         <div className="flex shrink-0 gap-2">
           {messages.length > 0 && (
-            <button type="button" className="button-quiet" disabled={busy} onClick={startNewChat}>
+            <button
+              type="button"
+              className="button-quiet hidden sm:block"
+              disabled={busy}
+              onClick={startNewChat}
+            >
               New chat
             </button>
           )}
           <button
             type="button"
-            className="button-quiet lg:hidden"
-            aria-expanded={cartOpen}
-            onClick={() => setCartOpen(!cartOpen)}
+            className="button-quiet"
+            aria-expanded={view === 'history'}
+            disabled={busy}
+            onClick={() => toggle('history')}
           >
-            {cartOpen ? 'Back to chat' : `Cart ${formatRupees(cart.data.total)}`}
+            {view === 'history' ? 'Back to chat' : 'Past chats'}
+          </button>
+          <button
+            type="button"
+            className="button-quiet lg:hidden"
+            aria-expanded={view === 'cart'}
+            onClick={() => toggle('cart')}
+          >
+            {view === 'cart' ? 'Back to chat' : `Cart ${formatRupees(cart.data.total)}`}
           </button>
         </div>
       </header>
 
       <aside
         className={`overflow-y-auto bg-leaf-deep p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:p-7 ${
-          cartOpen ? '' : 'hidden'
+          view === 'cart' ? '' : 'hidden'
         }`}
       >
         <CartPanel
@@ -101,17 +160,35 @@ export function GenieApp({ profile, initialMessages, initialCart }: GenieAppProp
         />
       </aside>
 
+      {view === 'history' && (
+        <ChatHistory openChatId={openChat.id} onOpen={showChat} onStartNew={startNewChat} />
+      )}
+
       <main
-        className={`min-h-0 grid-cols-1 grid-rows-[1fr_auto] lg:col-start-1 lg:grid ${cartOpen ? 'hidden' : 'grid'}`}
+        className={`min-h-0 grid-cols-1 grid-rows-[1fr_auto] lg:col-start-1 ${MAIN_DISPLAY[view]}`}
       >
         <Transcript messages={messages} busy={busy} onSend={send} />
         <div className="mx-auto w-full max-w-3xl space-y-3 px-5 pt-2 pb-5">
           {problem && (
-            <p role="alert" className="text-chilli">
-              {problem}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="alert" className="text-chilli">
+                {problem}
+              </p>
+              {canRetry(chat.error, messages.at(-1)) && (
+                <button type="button" className="button-quiet" onClick={retry}>
+                  Try again
+                </button>
+              )}
+            </div>
           )}
-          <Composer busy={busy} onSend={send} />
+          <Composer
+            busy={busy}
+            onSend={send}
+            onStartListening={startListening}
+            readAloud={
+              speaker.supported ? { on: readAloud ?? false, onChange: changeReadAloud } : undefined
+            }
+          />
         </div>
       </main>
     </div>
@@ -126,10 +203,10 @@ interface TranscriptProps {
 
 function Transcript({ messages, busy, onSend }: TranscriptProps) {
   const end = useRef<HTMLDivElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the messages change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows new messages, and the button added when a reply ends.
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-  }, [messages]);
+  }, [messages, busy]);
 
   if (messages.length === 0) return <Welcome onSend={onSend} />;
 
@@ -216,8 +293,20 @@ function useCart(initial: CartOutput, messages: UIMessage[]) {
 }
 
 /** Failed requests carry the API's JSON error; failures mid-reply carry plain text. */
-const readChatError = ({ message }: Error) =>
-  message.startsWith('Genie') ? message : errorMessageFrom(message);
+const isFailedReply = ({ message }: Error) => message.startsWith('Genie');
+
+const readChatError = (error: Error) =>
+  isFailedReply(error) ? error.message : errorMessageFrom(error.message);
+
+/**
+ * Only when the server itself reported a reply that failed before doing anything. After a dropped
+ * connection the turn may have finished on the server, and repeating it could add food twice.
+ */
+const canRetry = (error: Error | undefined, latest: UIMessage | undefined) =>
+  error !== undefined &&
+  isFailedReply(error) &&
+  latest !== undefined &&
+  (latest.role === 'user' || !hasContent(latest));
 
 function describeProfile({ diet, allergens, address_line, city }: ProfileView): string {
   const avoiding = allergens.length > 0 ? `, no ${allergens.map(humanise).join(', ')}` : '';

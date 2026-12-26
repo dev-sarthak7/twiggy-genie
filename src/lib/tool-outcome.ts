@@ -66,3 +66,7 @@ export const toolCallsIn = (message: UIMessage): ToolCall[] =>
 
 export const textOf = (message: UIMessage): string =>
   message.parts.map((part) => (part.type === 'text' ? part.text : '')).join('');
+
+/** Whether a reply said or did anything. A turn that failed before either is safe to repeat. */
+export const hasContent = (reply: UIMessage): boolean =>
+  textOf(reply) !== '' || toolCallsIn(reply).some(({ outcome }) => outcome.status !== 'running');

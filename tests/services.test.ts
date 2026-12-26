@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addToCartInput, searchInput, signupInput } from '@/server/contracts';
-import type { Db } from '@/server/db/client';
+import { type Db, withVerifiedTls } from '@/server/db/client';
 import { dishes, orders, restaurants } from '@/server/db/schema';
 import { ALLERGENS } from '@/server/domain/allergens';
 import { DIETS } from '@/server/domain/diet';
@@ -46,6 +46,16 @@ async function dishNamed(name: string, city: 'Bengaluru' | 'Mumbai' = 'Bengaluru
 }
 
 const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+
+describe('withVerifiedTls', () => {
+  it.each([
+    ['postgres://db/app?sslmode=require', 'postgres://db/app?sslmode=verify-full'],
+    ['postgres://db/app?a=b&sslmode=require&c=d', 'postgres://db/app?a=b&sslmode=verify-full&c=d'],
+    // A local database without TLS keeps working.
+    ['postgres://localhost/app', 'postgres://localhost/app'],
+    ['postgres://localhost/app?sslmode=disable', 'postgres://localhost/app?sslmode=disable'],
+  ])('turns %j into %j', (url, expected) => expect(withVerifiedTls(url)).toBe(expected));
+});
 
 describe('accounts', () => {
   const account = signupInput.parse({
@@ -103,6 +113,20 @@ describe('search', () => {
         }
       }
     }
+  });
+
+  it('understands words that a filter already covers, and only those', async () => {
+    const user = await createUser(db, { diet: 'veg' });
+    const spicy = await search(user, { query: 'spicy veg food', min_spice: 3 });
+    const found = spicy.restaurants.flatMap((r) => r.matching_dishes);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((dish) => dish.spice_level >= 3)).toBe(true);
+
+    // Without the spice filter, dropping "spicy" would pass off mild dishes as a match.
+    expect((await search(user, { query: 'spicy paneer' })).restaurants).toEqual([]);
+    expect((await search(user, { query: 'spicy unicorn', min_spice: 3 })).restaurants).toEqual([]);
+    // Dish names are in Roman letters, so this matches nothing rather than everything.
+    expect((await search(user, { query: 'पनीर' })).restaurants).toEqual([]);
   });
 
   it('applies price, spice and ETA filters together', async () => {

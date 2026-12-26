@@ -4,7 +4,7 @@ import { env } from '../env';
 import { type ChatModel, withFallback } from './fallback';
 
 /** A healthy model starts answering in one to three seconds. */
-const PATIENCE = { answerMs: 8_000, lastAnswerMs: 20_000 };
+const PATIENCE = { nextAfterMs: 4_000, giveUpAfterMs: 30_000 };
 
 /** `observe` may wrap each underlying model, which is how the evals meter tokens per model. */
 export function getGenieModel(
@@ -17,10 +17,9 @@ export function getGenieModel(
     );
   }
   const google = createGoogle({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY });
-  return withFallback(
-    [observe(google(env.GENIE_MODEL)), observe(google(env.GENIE_BACKUP_MODEL))],
-    PATIENCE,
-  );
+  const main = observe(google(env.GENIE_MODEL));
+  const backup = observe(google(env.GENIE_BACKUP_MODEL));
+  return withFallback([main, backup, backup], PATIENCE);
 }
 
 /** Ordering needs tool choice, not long reasoning, so thinking is kept short for latency. */

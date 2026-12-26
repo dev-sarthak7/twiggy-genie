@@ -5,6 +5,7 @@
  *   pnpm eval --label baseline     saved under another name
  *   pnpm eval --cases 1,5,hinglish only these cases
  *   pnpm eval --rpm 100            model calls per minute, if your key allows more than 14
+ *   pnpm eval --resume             only the cases of the saved run that never reached the model
  *   pnpm eval --regrade baseline   grade a saved run again, without calling the model
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -21,7 +22,7 @@ import { type EvalCase, loadCases } from './cases';
 import { holdConversation, ProviderOutage } from './conversation';
 import { type Catalogue, grade, isSatisfiable, loadCatalogue } from './grade';
 import { Meter, Pacer } from './meter';
-import { type CaseResult, type EvalRun, renderReport, succeeded } from './report';
+import { type CaseResult, type EvalRun, isGraded, renderReport, succeeded } from './report';
 
 const MAX_ATTEMPTS = 3;
 const OUTAGE_PAUSE_MS = 20_000;
@@ -31,6 +32,7 @@ const { values: options } = parseArgs({
     label: { type: 'string', default: 'latest' },
     cases: { type: 'string' },
     rpm: { type: 'string', default: '14' },
+    resume: { type: 'boolean', default: false },
     regrade: { type: 'string' },
   },
 });
@@ -70,9 +72,12 @@ async function runCase(lab: Lab, evalCase: EvalCase): Promise<CaseResult> {
 
 const RESULTS = new URL('./results/', import.meta.url);
 
+const readRun = async (label: string): Promise<EvalRun> =>
+  JSON.parse(await readFile(new URL(`${label}.json`, RESULTS), 'utf8'));
+
 /** Applies today's checks to a saved run, so that two runs can be compared on equal terms. */
 async function regrade(lab: Pick<Lab, 'db' | 'catalogue'>, label: string): Promise<EvalRun> {
-  const run: EvalRun = JSON.parse(await readFile(new URL(`${label}.json`, RESULTS), 'utf8'));
+  const run = await readRun(label);
   const cases = new Map((await loadCases()).map((evalCase) => [evalCase.id, evalCase]));
   for (const result of run.results) {
     const evalCase = cases.get(result.id);
@@ -91,9 +96,16 @@ async function runAll(lab: Lab): Promise<EvalRun> {
   const wantedIds = options.cases?.split(',');
   const allCases = await loadCases();
   const cases = wantedIds ? allCases.filter(({ id }) => wantedIds.includes(id)) : allCases;
+  const saved = options.resume ? (await readRun(options.label)).results : [];
   const results: CaseResult[] = [];
   for (const evalCase of cases) {
+    const before = saved.find(({ id }) => id === evalCase.id);
+    if (before && isGraded(before)) {
+      results.push(before);
+      continue;
+    }
     const result = await runCase(lab, evalCase);
+    result.outages += before?.outages ?? 0;
     results.push(result);
     const failed = result.checks.filter((check) => !check.passed).map((check) => check.name);
     const verdict = succeeded(result) ? 'pass' : `FAIL ${failed.join(', ') || 'model unavailable'}`;

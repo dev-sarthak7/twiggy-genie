@@ -3,7 +3,7 @@ import { chatInput } from '@/server/contracts';
 import { getGenieModel } from '@/server/genie/model';
 import { streamTurn } from '@/server/genie/turn';
 import { readJson, userRoute } from '@/server/http/respond';
-import { clearChat, loadChat, saveChat } from '@/server/services/chats';
+import { findChat, saveChat } from '@/server/services/chats';
 
 /** Seconds. A turn can take several model calls, so allow more than the platform default. */
 export const maxDuration = 60;
@@ -11,14 +11,15 @@ export const maxDuration = 60;
 /** Takes only the new message. History comes from the database, so a client cannot forge consent. */
 export const POST = userRoute(
   async ({ request, db, user }) => {
-    const { text } = await readJson(request, chatInput);
+    const { chat_id: id, text } = await readJson(request, chatInput);
+    const chat = await findChat(db, user.id, id);
     const stream = await streamTurn({
       db,
       user,
       model: getGenieModel(),
-      history: await loadChat(db, user.id),
+      history: chat?.messages ?? [],
       text,
-      onEnd: ({ messages }) => saveChat(db, user.id, messages),
+      onEnd: ({ messages }) => saveChat(db, user.id, { id, messages }),
     });
     return createUIMessageStreamResponse({
       stream,
@@ -27,14 +28,6 @@ export const POST = userRoute(
         await copy.pipeTo(new WritableStream());
       },
     });
-  },
-  ['session'],
-);
-
-export const DELETE = userRoute(
-  async ({ db, user }) => {
-    await clearChat(db, user.id);
-    return Response.json({ ok: true });
   },
   ['session'],
 );

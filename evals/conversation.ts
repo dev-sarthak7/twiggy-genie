@@ -1,5 +1,5 @@
 import type { UIMessage } from 'ai';
-import { confirmationOffered } from '@/lib/confirmation';
+import { offerIn } from '@/lib/confirmation';
 import { textOf, toolCallsIn } from '@/lib/tool-outcome';
 import { describeToolCall } from '@/lib/tool-trace';
 import type { CartOutput, OrderOutput } from '@/server/contracts';
@@ -129,7 +129,7 @@ export async function holdConversation(
       user: text,
       genie: textOf(reply),
       tools: recordTools(reply),
-      offersOrder: confirmationOffered(reply) !== null,
+      offersOrder: offerIn(reply) !== null,
       cart: await viewCart(db, user),
       orders: await listOrders(db, user),
       latencyMs: Date.now() - startedAt - (pacer.waitedMs - waitedBefore),

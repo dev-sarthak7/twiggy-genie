@@ -15,6 +15,13 @@
       "when": 1798279083986,
       "tag": "0001_nappy_mongu",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798310652210,
+      "tag": "0002_glossy_maelstrom",
+      "breakpoints": true
     }
   ]
 }

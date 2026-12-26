@@ -63,19 +63,35 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 
 ## Feature status
 
-|       | Feature                                                         | Status                           |
-| ----- | --------------------------------------------------------------- | -------------------------------- |
-| M1    | Sign-up, sign-in, profile with diet, allergens, city and budget | Done                             |
-| M2    | Commerce API and order simulator                                | Done                             |
-| M3    | Remote MCP server with the eight required tools                 | Done                             |
-| M4    | Genie agent: multi-turn, asks when unclear, waits for a yes     | Done                             |
-| M5    | Guardrails enforced in code                                     | Done                             |
-| M6    | Evals, 48 cases with the real model                             | Built, final run pending         |
-| G1    | Streaming replies with a readable tool trace                    | Done                             |
-| G2    | "My usual" from past orders                                     | Done                             |
-| G3    | Live order status inside the chat                               | Done                             |
-| Bonus | Hinglish and Hindi                                              | Partly: covered by one eval case |
-| Bonus | Voice, group orders, weather suggestions                        | Not built                        |
+|       | Feature                                                         | Status                                         |
+| ----- | --------------------------------------------------------------- | ---------------------------------------------- |
+| M1    | Sign-up, sign-in, profile with diet, allergens, city and budget | Done                                           |
+| M2    | Commerce API and order simulator                                | Done                                           |
+| M3    | Remote MCP server with the eight required tools                 | Done                                           |
+| M4    | Genie agent: multi-turn, asks when unclear, waits for a yes     | Done                                           |
+| M5    | Guardrails enforced in code                                     | Done                                           |
+| M6    | Evals, 48 cases with the real model                             | Done: 48/48 passed, 0 violations               |
+| G1    | Streaming replies with a readable tool trace                    | Done                                           |
+| G2    | "My usual" from past orders                                     | Done                                           |
+| G3    | Live order status inside the chat                               | Done                                           |
+| Extra | Past chats: reopen and continue any of them                     | Done                                           |
+| Bonus | Hinglish and Hindi                                              | Partly: covered by one eval case               |
+| Bonus | Voice: speak to Genie, hear replies                             | Built, needs a browser with speech recognition |
+| Bonus | Group orders, weather suggestions                               | Not built                                      |
+
+### Voice
+
+Tap the microphone, choose English or Hindi, and speak. Genie sends what it heard and reads its reply aloud. Speech recognition works in Chrome, Edge and Safari; other browsers do not show the microphone button. Dish names that browsers often mishear are corrected to the menu's spelling, for example "Italy sambhar" to "idli sambar". A spoken yes goes through the same consent check as a typed one, and when Genie asks for that yes aloud, it always says the bill's total.
+
+The browser does the listening and speaking. Chrome sends the recording to Google for this; Twiggy receives only the text.
+
+## Deploy
+
+The app runs on Vercel with a Neon Postgres database.
+
+1. Put Neon's pooled connection string in `.env` as `DATABASE_URL`, then run `pnpm db:setup` once.
+2. Import the repository in Vercel and set `DATABASE_URL` and `GOOGLE_GENERATIVE_AI_API_KEY`.
+3. Deploy. [vercel.json](vercel.json) runs the functions in Singapore, so keep the database there too, or change the region.
 
 ## Evals
 
@@ -83,9 +99,21 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 
 Code grades every conversation, not another model. A case passes only if all its checks pass.
 
-<!-- results -->
+| Metric                               | First run     | Final run      |
+| ------------------------------------ | ------------- | -------------- |
+| Task success, dataset intents        | 22/25 (88%)   | 40/40 (100%)   |
+| Task success, our extra cases        | 7/8 (88%)     | 8/8 (100%)     |
+| Constraint violations                | 0             | 0              |
+| Tool calls per task, dataset intents | 4.4           | 4.5            |
+| Reply latency, p50 / p95             | 3.2 s / 6.4 s | 5.6 s / 23.1 s |
+| Cost per task                        | $0.0076       | $0.0080        |
 
-The final numbers will be added here after a full run on the main model. Earlier runs are in [evals/results](evals/results).
+Latency and cost are for the dataset intents. The transcripts and checks are in [evals/results](evals/results): `baseline` is the first run and `latest` the final one. How to read them:
+
+- The first run covers only 33 cases: 25 of the dataset's intents and our own 8.
+- The final run was done in two parts, because the internet connection kept dropping. Cases cut off by an outage were started again, 75 times in all. Reply times include that bad connection, so the first run shows normal speed better.
+- The backup model answered 83 of the 341 model calls in the final run.
+- After the final run, one instruction was added for misheard dish names. Seven of the cases were run again with it, and all seven passed.
 
 To run them yourself:
 
@@ -93,7 +121,7 @@ To run them yourself:
 pnpm eval
 ```
 
-This needs a Gemini key and takes about 25 minutes at the free tier's 15 calls a minute. `pnpm eval --cases 1,5,hinglish` runs a few. `pnpm eval --regrade latest` grades the saved conversations again without calling the model.
+This needs a Gemini key and takes about 25 minutes at the free tier's 15 calls a minute. `pnpm eval --cases 1,5,hinglish` runs a few. `pnpm eval --resume` runs only the cases that never reached the model, for example after a lost connection. `pnpm eval --regrade latest` grades the saved conversations again without calling the model.
 
 ## Tests
 

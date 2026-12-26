@@ -77,7 +77,7 @@ erDiagram
   users ||--|| profiles : has
   users ||--o{ auth_tokens : "signs in with"
   users ||--|| carts : owns
-  users ||--o| chats : has
+  users ||--o{ chats : keeps
   users ||--o{ confirmations : previews
   users ||--o{ orders : places
   restaurants ||--o{ dishes : serves
@@ -96,6 +96,11 @@ erDiagram
     text token_hash PK
     enum kind "session or mcp"
     timestamp expires_at
+  }
+  chats {
+    uuid id PK
+    jsonb messages
+    timestamp updated_at
   }
   confirmations {
     text id PK
@@ -141,13 +146,15 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 
 **Stateless MCP.** Each request builds a server for one user and discards it, so any serverless instance can answer. The cost is that the server cannot push messages, so clients poll `track_order`.
 
-**The chat history lives on the server.** The browser sends only new text. A client therefore cannot invent a message that claims a bill was shown.
+**The chat history lives on the server.** The browser sends only new text. A client therefore cannot invent a message that claims a bill was shown. Every chat is kept and can be reopened. The cart belongs to the user, not to a chat, so a yes in a reopened chat only works while its bill is under 10 minutes old and still matches the cart.
 
 **Order simulator as a function of time.** All transition times follow from the moment an order is placed, so status is computed, not updated. There is no worker to run or to get stuck. A real system would receive events from restaurants and riders.
 
 **Search filters in SQL, then in memory.** With 500 dishes per city this is fast and keeps one definition of a diet conflict. A much larger catalogue would need full-text search and diet columns in the index.
 
-**A small, fast model with a backup.** Ordering needs correct tool calls more than long reasoning. If the main model fails or is silent for 8 seconds, the same request goes to the backup. The cost is that two models must be tested.
+**A small, fast model with a backup.** Ordering needs correct tool calls more than long reasoning. If the main model refuses, the same request goes to the backup at once. If it is silent for 4 seconds, the backup is asked as well, and then once more, and the first to answer wins. This is because the same request to Gemini took 1 second one time and 18 another. The cost is that two models must be tested, and that a slow call can use up to three requests.
+
+**Voice in the browser, not on the server.** The Web Speech API adds no cost, no delay and no audio handling to the backend, and speech becomes text before it reaches Genie, so every rule applies unchanged. The cost is that recognition quality depends on the browser, and some browsers have none. Browsers often write dish names as English words, such as "Italy" for idli, so `src/lib/dish-words.ts` corrects a fixed list of them before the text is sent. A list is predictable and testable, but it only knows the mistakes written in it. Genie's instructions cover the rest. Someone listening may not see the bill, so code adds the server's total to the spoken reply if the model left it out.
 
 **Embedded Postgres in development.** Without `DATABASE_URL` the app uses PGlite, so setup needs no database install. Both run the same migrations.
 
@@ -156,6 +163,7 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 - Passwords are hashed with scrypt. Tokens are stored only as SHA-256 hashes.
 - Session cookies are HttpOnly and SameSite=Lax. MCP tokens work only on `/mcp` and the API, not for chat or settings.
 - No tool accepts a user id. The user always comes from the token.
+- Voice recordings never reach Twiggy. Some browsers, including Chrome, send them to their own speech service.
 - Chat messages, diet, allergens and past orders are sent to Google's Gemini API, and so is the delivery address when an order is previewed.
 - `POST /api/eval/token` is public because the assignment requires it. It creates a new, empty user and cannot reach an existing one.
 
@@ -163,5 +171,6 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 
 - Sign-up has no email verification, and there is no rate limiting. Both are needed before real use.
 - If the model fails to pass a limit the user stated as `max_total`, the server cannot know about it. The default budget and the ₹2,000 rule still apply.
-- Two messages sent at once from two tabs can overwrite each other in the chat history. Orders are safe, because checkout is locked in the database.
+- Past chats cannot be deleted yet, and the list shows the newest 50.
+- Two messages sent at once from two tabs, in the same chat, can overwrite each other in its history. Orders are safe, because checkout is locked in the database.
 - Allergen data comes from the dataset's tags. Genie cannot speak about traces or cross-contamination.

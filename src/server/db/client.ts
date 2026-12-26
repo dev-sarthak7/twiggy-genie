@@ -30,9 +30,16 @@ export function connectPglite(dataDir?: string): Connection {
   };
 }
 
-function connectPostgres(connectionString: string): Connection {
+/**
+ * Neon's connection strings say `sslmode=require`. `pg` checks the server's certificate for that
+ * today, but warns that a later version will not. Asking for the check by name keeps it for good.
+ */
+export const withVerifiedTls = (connectionString: string) =>
+  connectionString.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|$)/, '$1verify-full');
+
+function connectPostgres(url: string): Connection {
   // Serverless instances each hold a pool, so keep it small and use Neon's pooled URL.
-  const pool = new Pool({ connectionString, max: 5 });
+  const pool = new Pool({ connectionString: withVerifiedTls(url), max: 5 });
   const db = drizzlePg(pool, { schema });
   return { db, migrate: () => migratePg(db, { migrationsFolder }), close: () => pool.end() };
 }
