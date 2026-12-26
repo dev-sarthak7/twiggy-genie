@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), system-ui, sans-serif;
+
+  --color-leaf-deep: #0f3d2a;
+  --color-leaf: #1b6b46;
+  --color-leaf-tint: #ddeedf;
+  --color-steel: #eef2f0;
+  --color-steel-line: #cfd9d3;
+  --color-turmeric: #f0ae1d;
+  --color-turmeric-tint: #fdf0cf;
+  --color-chilli: #b0301c;
+  --color-ink: #14261d;
+  --color-ink-soft: #52665b;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-turmeric);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .field {
+    @apply block w-full rounded-md border border-steel-line bg-white px-3 py-2.5;
+  }
+
+  .button {
+    @apply inline-flex items-center justify-center rounded-md bg-leaf px-4 py-2.5 font-semibold text-white hover:bg-leaf-deep disabled:opacity-50;
+  }
+
+  .button-quiet {
+    @apply rounded-md border border-steel-line bg-white px-3 py-1.5 font-medium text-ink hover:border-leaf disabled:opacity-50;
+  }
+
+  /* A paper bill, torn off along its lower edge. */
+  .bill {
+    --tooth: 7px;
+    padding-bottom: calc(1.25rem + var(--tooth));
+    background: white;
+    mask:
+      conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) bottom
+      / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat;
+  }
+}
