@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { formatRupees } from '@/lib/format';
 import type { CartOutput, PreviewOutput } from '@/server/contracts';
 
@@ -31,11 +30,10 @@ export function BillItems({ items, total }: { items: BillItem[]; total: number }
 
 interface BillProps {
   order: Pick<PreviewOutput, 'restaurant' | 'items' | 'total' | 'eta_minutes' | 'delivery_address'>;
-  children?: ReactNode;
 }
 
 /** The order exactly as it would be placed. */
-export function Bill({ order, children }: BillProps) {
+export function Bill({ order }: BillProps) {
   return (
     <div className="bill px-5 pt-4">
       <p className="mb-2 text-lg font-semibold">{order.restaurant.name}</p>
@@ -43,7 +41,6 @@ export function Bill({ order, children }: BillProps) {
       <p className="mt-3 text-ink-soft">
         {order.delivery_address}, in about {order.eta_minutes} minutes
       </p>
-      {children}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { OrderOutput } from '../contracts';
 import type { Db } from '../db/client';
-import { type Order, orderItems, orders, restaurants } from '../db/schema';
+import { type Order, type OrderItem, orderItems, orders, restaurants } from '../db/schema';
 import { DomainError } from '../domain/errors';
 import {
   currentStatus,
@@ -13,7 +13,8 @@ import {
 } from '../domain/order-lifecycle';
 import type { CurrentUser } from './auth';
 
-const RECENT_ORDER_LIMIT = 20;
+/** How far back the order history goes. */
+export const LISTED_ORDERS = 50;
 
 function minutesRemaining(order: Order, now: Date): number {
   const deliveredAt = plannedTimeline(order).at(-1)?.at ?? now;
@@ -21,12 +22,7 @@ function minutesRemaining(order: Order, now: Date): number {
   return Math.max(0, Math.ceil(realMinutes * order.simulationSpeed));
 }
 
-async function toOrderDto(db: Db, order: Order, name: string, now: Date): Promise<OrderOutput> {
-  const items = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, order.id))
-    .orderBy(asc(orderItems.dishId));
+function toOrderDto(order: Order, name: string, items: OrderItem[], now: Date): OrderOutput {
   const status = currentStatus(order, now);
   return {
     order_id: order.id,
@@ -50,6 +46,16 @@ async function toOrderDto(db: Db, order: Order, name: string, now: Date): Promis
   };
 }
 
+/** The items of several orders in one query, so a long history does not mean many round trips. */
+async function loadItems(db: Db, orderIds: string[]): Promise<Map<string, OrderItem[]>> {
+  const rows = await db
+    .select()
+    .from(orderItems)
+    .where(inArray(orderItems.orderId, orderIds))
+    .orderBy(asc(orderItems.dishId));
+  return Map.groupBy(rows, (item) => item.orderId);
+}
+
 /** Another user's order is reported as missing, so ids cannot be probed. */
 const orderNotFound = () => new DomainError('NOT_FOUND', 'No such order for this user.');
 
@@ -68,18 +74,28 @@ export async function getOrder(
     .orderBy(desc(orders.placedAt))
     .limit(1);
   if (!row) throw orderNotFound();
-  return toOrderDto(db, row.order, row.name, now);
+  const items = await loadItems(db, [row.order.id]);
+  return toOrderDto(row.order, row.name, items.get(row.order.id) ?? [], now);
 }
 
-export async function listOrders(db: Db, user: CurrentUser, now = new Date()) {
+/** Newest first. */
+export async function listOrders(
+  db: Db,
+  user: CurrentUser,
+  now = new Date(),
+): Promise<OrderOutput[]> {
   const rows = await db
     .select({ order: orders, name: restaurants.name })
     .from(orders)
     .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
     .where(eq(orders.userId, user.id))
     .orderBy(desc(orders.placedAt))
-    .limit(RECENT_ORDER_LIMIT);
-  return Promise.all(rows.map((row) => toOrderDto(db, row.order, row.name, now)));
+    .limit(LISTED_ORDERS);
+  const items = await loadItems(
+    db,
+    rows.map((row) => row.order.id),
+  );
+  return rows.map(({ order, name }) => toOrderDto(order, name, items.get(order.id) ?? [], now));
 }
 
 /** Yields an order now and again whenever its status or remaining time changes, until it ends. */

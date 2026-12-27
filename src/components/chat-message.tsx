@@ -1,11 +1,12 @@
 import type { UIMessage } from 'ai';
 import { type Offer, offerIn } from '@/lib/confirmation';
 import { formatRupees } from '@/lib/format';
+import { parseReply } from '@/lib/reply-text';
 import { type ToolCall, textOf, toolCallsIn, toToolCall } from '@/lib/tool-outcome';
 import type { OrderOutput, PreviewOutput } from '@/server/contracts';
 import { Bill } from './bill';
 import { OrderTracker } from './order-tracker';
-import { ToolTrace } from './tool-trace';
+import { ToolTraces } from './tool-trace';
 
 const ORDER_TOOLS = ['place_order', 'track_order', 'cancel_order'];
 
@@ -28,18 +29,18 @@ export function ChatMessage({ message, onConfirm, liveCallId }: ChatMessageProps
   const offer = onConfirm ? offerIn(message) : null;
   return (
     <div className="space-y-3">
-      {message.parts.map((part, index) => {
-        const key = `${message.id}-${index}`;
-        if (part.type === 'text') return <Reply key={key} text={part.text} />;
-        const call = toToolCall(part);
-        if (!call) return null;
-        return (
-          <div key={key} className="space-y-3">
-            <ToolTrace call={call} />
-            <ToolCard call={call} live={call.id === liveCallId} />
+      {toBlocks(message).map((block) =>
+        block.kind === 'text' ? (
+          <Reply key={block.key} text={block.text} />
+        ) : (
+          <div key={block.key} className="space-y-3">
+            <ToolTraces calls={block.calls} />
+            {block.calls.map((call) => (
+              <ToolCard key={call.id} call={call} live={call.id === liveCallId} />
+            ))}
           </div>
-        );
-      })}
+        ),
+      )}
       {offer && (
         <button type="button" className="button" onClick={onConfirm}>
           {confirmLabel(offer)}
@@ -47,6 +48,27 @@ export function ChatMessage({ message, onConfirm, liveCallId }: ChatMessageProps
       )}
     </div>
   );
+}
+
+type MessageBlock = { key: string } & (
+  | { kind: 'text'; text: string }
+  | { kind: 'calls'; calls: ToolCall[] }
+);
+
+/** A reply in reading order, with tool calls that ran back to back gathered into one list. */
+function toBlocks(message: UIMessage): MessageBlock[] {
+  const blocks: MessageBlock[] = [];
+  for (const [index, part] of message.parts.entries()) {
+    const key = `${message.id}-${index}`;
+    const call = toToolCall(part);
+    const previous = blocks.at(-1);
+    if (call && previous?.kind === 'calls') previous.calls.push(call);
+    else if (call) blocks.push({ key, kind: 'calls', calls: [call] });
+    else if (part.type === 'text' && part.text.trim()) {
+      blocks.push({ key, kind: 'text', text: part.text });
+    }
+  }
+  return blocks;
 }
 
 function confirmLabel({ total, isStepUp }: Offer): string {
@@ -70,10 +92,27 @@ function ToolCard({ call, live }: { call: ToolCall; live: boolean }) {
   return null;
 }
 
-/** Replies are plain text. Models sometimes add bold markers anyway, so those are dropped. */
 function Reply({ text }: { text: string }) {
-  if (!text.trim()) return null;
-  return <p className="max-w-prose whitespace-pre-wrap">{text.replaceAll('**', '')}</p>;
+  return (
+    <div className="max-w-prose space-y-3">
+      {parseReply(text).map((block, index) =>
+        block.kind === 'text' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a streaming reply only ever grows at the end.
+          <p key={index} className="whitespace-pre-wrap">
+            {block.text}
+          </p>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: as above.
+          <ul key={index} className="list-disc space-y-1.5 pl-5 marker:text-leaf">
+            {block.items.map((item, itemIndex) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: as above.
+              <li key={itemIndex}>{item}</li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
+  );
 }
 
 /** The call behind the newest order card, so that only one card follows live updates. */

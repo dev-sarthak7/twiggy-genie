@@ -75,6 +75,7 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 | G2    | "My usual" from past orders                                     | Done                                           |
 | G3    | Live order status inside the chat                               | Done                                           |
 | Extra | Past chats: reopen and continue any of them                     | Done                                           |
+| Extra | Order history: live status, cancel, old bills, order again      | Done                                           |
 | Bonus | Hinglish and Hindi                                              | Partly: covered by one eval case               |
 | Bonus | Voice: speak to Genie, hear replies                             | Built, needs a browser with speech recognition |
 | Bonus | Group orders, weather suggestions                               | Not built                                      |
@@ -129,7 +130,7 @@ This needs a Gemini key and takes about 25 minutes at the free tier's 15 calls a
 pnpm test
 ```
 
-The tests use an in-memory Postgres and a scripted model, so they need no key. They cover the domain rules, the services, the MCP server through a real MCP client, the consent gate and the eval grader. `pnpm lint` and `pnpm typecheck` check the rest.
+The tests use an in-memory Postgres and a scripted model, so they need no key. They cover the domain rules, the services, the MCP server through a real MCP client, the consent gate, the eval grader and the text helpers behind the chat. `pnpm lint` and `pnpm typecheck` check the rest.
 
 ## AI usage log
 

@@ -38,6 +38,42 @@
     @apply block w-full rounded-md border border-steel-line bg-white px-3 py-2.5;
   }
 
+  .heading {
+    @apply font-semibold font-stretch-115%;
+  }
+
+  .link {
+    @apply font-medium text-leaf underline underline-offset-4 hover:text-leaf-deep;
+  }
+
+  .nav-row {
+    @apply rounded-md px-2 py-1.5 hover:bg-white disabled:opacity-50 aria-[current]:bg-leaf-tint aria-[current]:font-medium;
+  }
+
+  /* A banana leaf: a pale midrib, off to one side so that text stays clear of it, with veins. */
+  .leaf {
+    --rib: 96%;
+    --vein: rgb(255 255 255 / 0.055);
+    --gap: transparent 0 26px, var(--vein) 27px 28px;
+    background-color: var(--color-leaf-deep);
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.12) 0 0), repeating-linear-gradient(28deg, var(--gap)),
+      repeating-linear-gradient(-28deg, var(--gap));
+    background-position:
+      var(--rib) 0,
+      0 0,
+      100% 0;
+    background-size:
+      3px 100%,
+      var(--rib) 100%,
+      calc(100% - var(--rib)) 100%;
+    background-repeat: no-repeat;
+
+    @variant lg {
+      --rib: 86%;
+    }
+  }
+
   .button {
     @apply inline-flex items-center justify-center rounded-md bg-leaf px-4 py-2.5 font-semibold text-white hover:bg-leaf-deep disabled:opacity-50;
   }

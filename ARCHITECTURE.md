@@ -41,6 +41,7 @@ flowchart TB
 | `src/server/mcp`          | The MCP server: tool names, descriptions and error mapping                         |
 | `src/server/genie`        | The agent: prompt, turn loop, consent gate, model fallback                         |
 | `src/app`                 | Routes and pages. Thin: parse, call a service, respond                             |
+| `src/components`          | The web interface. `genie-provider.tsx` holds the open chat and the cart           |
 | `evals`                   | The eval runner, simulated user and grader                                         |
 
 ## Life of an order
@@ -150,6 +151,8 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 
 **Order simulator as a function of time.** All transition times follow from the moment an order is placed, so status is computed, not updated. There is no worker to run or to get stuck. A real system would receive events from restaurants and riders.
 
+**One provider around every page.** The open chat and the cart live in the layout shared by the chat, orders, past chats and settings pages. A reply therefore keeps streaming while the user looks at another page. The order history is read on the server, and only an order on its way opens a live connection. "Order again" sends Genie a normal message, so an old order goes through the same diet, price and consent checks as a new one.
+
 **Search filters in SQL, then in memory.** With 500 dishes per city this is fast and keeps one definition of a diet conflict. A much larger catalogue would need full-text search and diet columns in the index.
 
 **A small, fast model with a backup.** Ordering needs correct tool calls more than long reasoning. If the main model refuses, the same request goes to the backup at once. If it is silent for 4 seconds, the backup is asked as well, and then once more, and the first to answer wins. This is because the same request to Gemini took 1 second one time and 18 another. The cost is that two models must be tested, and that a slow call can use up to three requests.
@@ -171,6 +174,6 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 
 - Sign-up has no email verification, and there is no rate limiting. Both are needed before real use.
 - If the model fails to pass a limit the user stated as `max_total`, the server cannot know about it. The default budget and the ₹2,000 rule still apply.
-- Past chats cannot be deleted yet, and the list shows the newest 50.
+- Past chats cannot be deleted yet. The lists of chats and orders show the newest 50.
 - Two messages sent at once from two tabs, in the same chat, can overwrite each other in its history. Orders are safe, because checkout is locked in the database.
 - Allergen data comes from the dataset's tags. Genie cannot speak about traces or cross-contamination.

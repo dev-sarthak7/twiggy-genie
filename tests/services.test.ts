@@ -16,7 +16,7 @@ import {
 import { addToCart, viewCart } from '@/server/services/cart';
 import { getMenu, searchRestaurants } from '@/server/services/catalogue';
 import { placeOrder, previewOrder } from '@/server/services/checkout';
-import { cancelOrder, getOrder, watchOrder } from '@/server/services/orders';
+import { cancelOrder, getOrder, listOrders, watchOrder } from '@/server/services/orders';
 import { updateProfile } from '@/server/services/profile';
 import { codeOf, createTestDb, createUser, failureOf } from './support';
 
@@ -310,6 +310,22 @@ describe('orders', () => {
     const later = minutesFromNow(5);
     expect((await getOrder(db, user, second.order_id, later)).status).toBe('OUT_FOR_DELIVERY');
     expect(await codeOf(cancelOrder(db, user, second.order_id, later))).toBe('NOT_CANCELLABLE');
+  });
+
+  it('lists a user’s own orders, newest first, each with its own items', async () => {
+    const user = await createUser(db);
+    expect(await listOrders(db, user)).toEqual([]);
+    const placeOne = async (quantity: number) => {
+      await add(user, { dish_id: 'D0001', quantity });
+      return placeOrder(db, user, (await previewOrder(db, user, {})).confirmation_id);
+    };
+    const first = await placeOne(1);
+    const second = await placeOne(2);
+
+    const listed = await listOrders(db, user);
+    expect(listed.map((order) => order.order_id)).toEqual([second.order_id, first.order_id]);
+    expect(listed.map((order) => order.items.map((item) => item.quantity))).toEqual([[2], [1]]);
+    expect(await listOrders(db, await createUser(db))).toEqual([]);
   });
 
   it('reports each new status to a watcher and stops once delivered', async () => {

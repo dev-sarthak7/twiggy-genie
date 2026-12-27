@@ -249,16 +249,18 @@ export const previewOutput = z.object({
   next_step: z.string(),
 });
 
+const orderStatus = z.enum([...ORDER_STAGES, 'CANCELLED']);
+
 export const orderOutput = z.object({
   order_id: z.string(),
-  status: z.enum([...ORDER_STAGES, 'CANCELLED']),
+  status: orderStatus,
   restaurant: restaurantRef,
   items: z.array(cartItemOutput),
   total: rupees,
   delivery_address: z.string(),
   minutes_remaining: z.number(),
   cancellable: z.boolean(),
-  timeline: z.array(z.object({ status: z.string(), at: z.string() })),
+  timeline: z.array(z.object({ status: orderStatus, at: z.string() })),
 });
 
 export type SearchInput = z.infer<typeof searchInput>;

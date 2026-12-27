@@ -31,7 +31,7 @@ export function SignupForm() {
       </form>
       <p className="mt-6">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-leaf underline underline-offset-4">
+        <Link href="/login" className="link">
           Log in
         </Link>
       </p>

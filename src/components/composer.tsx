@@ -1,28 +1,22 @@
 import { type FormEvent, useState } from 'react';
 import { SPEECH_LANGUAGES, type SpeechLanguage } from '@/lib/speech';
+import { useGenie } from './genie-provider';
+import { MicrophoneIcon, StopIcon } from './icons';
 import { useDictation } from './use-voice';
 
-interface ComposerProps {
-  busy: boolean;
-  onSend: (text: string) => void;
-  /** Undefined when the browser cannot read text aloud. */
-  readAloud?: { on: boolean; onChange: (on: boolean) => void };
-  onStartListening: () => void;
-}
-
-export function Composer({ busy, onSend, readAloud, onStartListening }: ComposerProps) {
-  const [text, setText] = useState('');
+export function Composer() {
+  const { busy, send, draft, setDraft, readAloud, onStartListening } = useGenie();
   const [language, setLanguage] = useState<SpeechLanguage>('en-IN');
   // Spoken words are sent exactly like typed ones, so the server's consent check covers both.
-  const dictation = useDictation(language, onSend);
+  const dictation = useDictation(language, send);
   const { listening } = dictation;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const message = text.trim();
+    const message = draft.trim();
     if (!message || busy || listening) return;
-    onSend(message);
-    setText('');
+    send(message);
+    setDraft('');
   }
 
   function toggleListening() {
@@ -38,14 +32,19 @@ export function Composer({ busy, onSend, readAloud, onStartListening }: Composer
           {dictation.problem}
         </p>
       )}
-      <form onSubmit={submit} className="flex gap-2">
+      <form
+        onSubmit={submit}
+        className={`flex items-center gap-1.5 rounded-xl border bg-white p-1.5 has-[input:focus-visible]:border-leaf has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-leaf-tint ${
+          listening ? 'border-turmeric bg-turmeric-tint' : 'border-ink-soft/50'
+        }`}
+      >
         <input
           aria-label="Message Genie"
-          className="field min-w-0"
-          placeholder={listening ? 'Listening' : 'Something spicy under ₹300'}
-          value={listening ? dictation.heard : text}
+          className="min-w-0 flex-1 bg-transparent px-2.5 py-2 outline-none placeholder:text-ink-soft"
+          placeholder={listening ? 'Listening' : 'What would you like to eat?'}
+          value={listening ? dictation.heard : draft}
           readOnly={listening}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setDraft(event.target.value)}
           maxLength={1000}
           autoComplete="off"
         />
@@ -54,19 +53,21 @@ export function Composer({ busy, onSend, readAloud, onStartListening }: Composer
             type="button"
             aria-label={listening ? 'Stop and send' : 'Speak to Genie'}
             title={listening ? 'Stop and send' : 'Speak to Genie'}
-            className={`button-quiet shrink-0 ${listening ? 'border-turmeric bg-turmeric-tint motion-safe:animate-pulse' : ''}`}
+            className={`shrink-0 rounded-md p-2 disabled:opacity-50 ${
+              listening ? 'bg-turmeric motion-safe:animate-pulse' : 'text-leaf hover:bg-leaf-tint'
+            }`}
             disabled={busy}
             onClick={toggleListening}
           >
             {listening ? <StopIcon /> : <MicrophoneIcon />}
           </button>
         )}
-        <button type="submit" className="button" disabled={busy || listening || !text.trim()}>
+        <button type="submit" className="button py-2" disabled={busy || listening || !draft.trim()}>
           Send
         </button>
       </form>
       {(dictation.supported || readAloud) && (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-ink-soft">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-base text-ink-soft">
           {dictation.supported && (
             <label className="flex items-center gap-2">
               Speak in
@@ -98,27 +99,5 @@ export function Composer({ busy, onSend, readAloud, onStartListening }: Composer
         </div>
       )}
     </div>
-  );
-}
-
-function MicrophoneIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-6 fill-none stroke-current stroke-2"
-      strokeLinecap="round"
-    >
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-    </svg>
-  );
-}
-
-function StopIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-current">
-      <rect x="6" y="6" width="12" height="12" rx="2" />
-    </svg>
   );
 }

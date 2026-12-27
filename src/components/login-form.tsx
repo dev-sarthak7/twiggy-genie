@@ -36,11 +36,14 @@ export function LoginForm() {
         <button type="submit" className="button-quiet w-full py-2.5" disabled={demo.pending}>
           Use the demo account
         </button>
+        <p className="text-ink-soft">
+          A vegetarian in Bengaluru with a peanut allergy. No sign-up needed.
+        </p>
         <FormError message={demo.error} />
       </form>
       <p className="mt-6">
         New to Twiggy?{' '}
-        <Link href="/signup" className="font-medium text-leaf underline underline-offset-4">
+        <Link href="/signup" className="link">
           Create an account
         </Link>
       </p>

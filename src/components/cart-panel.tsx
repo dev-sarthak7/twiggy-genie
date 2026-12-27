@@ -1,18 +1,21 @@
 import { formatRupees } from '@/lib/format';
-import type { CartOutput } from '@/server/contracts';
+import { useGenie } from './genie-provider';
 
-interface CartPanelProps {
-  cart: CartOutput;
-  error: string | null;
-  disabled: boolean;
-  onSetQuantity: (dishId: string, quantity: number) => void;
-}
-
-export function CartPanel({ cart, error, disabled, onSetQuantity }: CartPanelProps) {
+/** `onLeave` runs when a button here moves the user back to the chat. */
+export function CartPanel({ onLeave }: { onLeave?: () => void }) {
+  const { busy, send, cart: liveCart } = useGenie();
+  const { data: cart, error, setQuantity } = liveCart;
   const { restaurant, items } = cart;
+
+  /** Only asks for the bill. Placing the order still needs a yes in the chat. */
+  function askForBill() {
+    onLeave?.();
+    send('Show me the bill for my cart');
+  }
+
   return (
     <section aria-label="Your cart" className="text-ink">
-      <h2 className="mb-3 text-xl font-semibold text-white">Your cart</h2>
+      <h2 className="heading mb-4 text-2xl text-white">Your cart</h2>
       {restaurant ? (
         <div className="bill px-5 pt-4">
           <p className="mb-2 text-lg font-semibold">{restaurant.name}</p>
@@ -25,15 +28,15 @@ export function CartPanel({ cart, error, disabled, onSetQuantity }: CartPanelPro
                   <QuantityButton
                     label={`One fewer ${item.name}`}
                     symbol="−"
-                    disabled={disabled}
-                    onClick={() => onSetQuantity(item.dish_id, item.quantity - 1)}
+                    disabled={busy}
+                    onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
                   />
                   <span className="min-w-4 text-center">{item.quantity}</span>
                   <QuantityButton
                     label={`One more ${item.name}`}
                     symbol="+"
-                    disabled={disabled}
-                    onClick={() => onSetQuantity(item.dish_id, item.quantity + 1)}
+                    disabled={busy}
+                    onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
                   />
                 </span>
               </li>
@@ -54,9 +57,14 @@ export function CartPanel({ cart, error, disabled, onSetQuantity }: CartPanelPro
               {issue}
             </p>
           ))}
+          <button type="button" className="button mt-4 w-full" disabled={busy} onClick={askForBill}>
+            Review the bill
+          </button>
         </div>
       ) : (
-        <p className="text-white/80">Empty for now. Dishes appear here as Genie adds them.</p>
+        <p className="max-w-56 text-lg text-white/85">
+          Your leaf is empty. Dishes land here as Genie adds them.
+        </p>
       )}
       {error && (
         <p role="alert" className="mt-3 rounded-md bg-white px-3 py-2 text-chilli">
@@ -81,7 +89,7 @@ function QuantityButton({ label, symbol, disabled, onClick }: QuantityButtonProp
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="size-7 rounded-md border border-steel-line leading-none text-ink hover:border-leaf disabled:opacity-50"
+      className="size-8 rounded-md border border-steel-line leading-none text-ink hover:border-leaf disabled:opacity-50"
     >
       {symbol}
     </button>

@@ -7,14 +7,30 @@ const DOT_COLOURS = {
   failed: 'bg-chilli',
 };
 
+/** What Genie did, in order, joined by a line so it reads as one piece of work. */
+export function ToolTraces({ calls }: { calls: ToolCall[] }) {
+  return (
+    <ol>
+      {calls.map((call) => (
+        <li
+          key={call.id}
+          className="relative pb-1 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-2 not-last:before:left-[3.5px] not-last:before:w-px not-last:before:bg-steel-line"
+        >
+          <ToolTrace call={call} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** One line saying what Genie did. Opens to show the exact call and response. */
-export function ToolTrace({ call }: { call: ToolCall }) {
+function ToolTrace({ call }: { call: ToolCall }) {
   const { action, result } = describeToolCall(call);
   const { outcome } = call;
   return (
     <details className="text-base text-ink-soft">
       <summary className="flex w-fit max-w-full list-none items-baseline gap-2.5 rounded-sm hover:text-ink [&::-webkit-details-marker]:hidden">
-        <span className={`size-2 shrink-0 rounded-full ${DOT_COLOURS[outcome.status]}`} />
+        <span className={`relative size-2 shrink-0 rounded-full ${DOT_COLOURS[outcome.status]}`} />
         <span>
           {action}
           {result && <>: {result}</>}

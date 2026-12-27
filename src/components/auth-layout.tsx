@@ -19,9 +19,10 @@ const SAMPLE: Pick<
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
-      <section className="flex flex-col justify-center bg-leaf-deep px-6 py-10 text-white lg:px-16">
+      <section className="flex flex-col leaf justify-center px-6 py-10 text-white lg:px-16">
         <div className="max-w-md lg:mx-auto">
-          <p className="text-4xl/tight font-semibold text-balance lg:text-5xl/tight">
+          <p className="mb-4 text-lg font-semibold">Twiggy Genie</p>
+          <p className="heading text-4xl/tight text-balance lg:text-5xl/tight">
             Say what you feel like eating.
           </p>
           <p className="mt-4 text-lg text-white/80">
@@ -40,7 +41,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
       </section>
       <section className="flex flex-col justify-center px-6 py-10 lg:px-16">
         <div className="w-full max-w-md lg:mx-auto">
-          <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
+          <h1 className="heading mb-6 text-2xl">{title}</h1>
           {children}
         </div>
       </section>

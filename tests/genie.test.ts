@@ -322,12 +322,16 @@ describe('agent context', () => {
   });
 });
 
+/** Chats are ordered by when they were saved, so two saves must not share a timestamp. */
+const nextMillisecond = () => new Promise((resolve) => setTimeout(resolve, 2));
+
 describe('past chats', () => {
   it('keeps every conversation, newest first, titled by its first message', async () => {
     const { id: userId } = await createUser(db);
     const lunch = { id: crypto.randomUUID(), messages: conversationAbout('get me lunch') };
     const dinner = { id: crypto.randomUUID(), messages: conversationAbout('get me dinner') };
     await saveChat(db, userId, lunch);
+    await nextMillisecond();
     await saveChat(db, userId, dinner);
     expect(await listChats(db, userId)).toMatchObject([
       { id: dinner.id, title: 'get me dinner' },
@@ -335,6 +339,7 @@ describe('past chats', () => {
     ]);
 
     const longer = { ...lunch, messages: [...lunch.messages, ...conversationAbout('now a naan')] };
+    await nextMillisecond();
     await saveChat(db, userId, longer);
     expect(await findLatestChat(db, userId)).toEqual(longer);
     expect(await listChats(db, userId)).toHaveLength(2);
