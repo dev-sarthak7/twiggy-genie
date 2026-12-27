@@ -88,6 +88,7 @@ erDiagram
   orders ||--o{ order_items : contains
 
   profiles {
+    text name "optional"
     enum diet
     enum[] allergens
     enum city
@@ -168,6 +169,7 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 - No tool accepts a user id. The user always comes from the token.
 - Voice recordings never reach Twiggy. Some browsers, including Chrome, send them to their own speech service.
 - Chat messages, diet, allergens and past orders are sent to Google's Gemini API, and so is the delivery address when an order is previewed.
+- The name is optional and only appears on the user's own pages. No tool returns it, so it is not sent to Gemini from the profile. Twiggy does not ask for a phone number, because deliveries are simulated and nothing would use one.
 - `POST /api/eval/token` is public because the assignment requires it. It creates a new, empty user and cannot reach an existing one.
 
 ## Known limits

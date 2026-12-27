@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { callApi, messageOf } from '@/lib/api-client';
-import { formatDateTime, formatRupees, formatTime } from '@/lib/format';
+import { formatDateTime, formatRecipient, formatRupees, formatTime } from '@/lib/format';
 import { reorderMessage, summariseItems } from '@/lib/reorder';
 import type { OrderOutput } from '@/server/contracts';
 import { isFinished } from '@/server/domain/order-lifecycle';
@@ -38,6 +38,7 @@ export function OrderHistory({ orders }: { orders: OrderOutput[] }) {
 }
 
 function ActiveOrder({ initial }: { initial: OrderOutput }) {
+  const { customerName } = useGenie();
   const [order, setOrder] = useLiveOrder(initial, true);
   return (
     <article className="rounded-md bg-leaf-tint p-5">
@@ -52,7 +53,7 @@ function ActiveOrder({ initial }: { initial: OrderOutput }) {
         {order.restaurant.name}, {formatRupees(order.total)}
       </p>
       <p>{summariseItems(order.items)}</p>
-      <p className="text-ink-soft">To {order.delivery_address}</p>
+      <p className="text-ink-soft">To {formatRecipient(customerName, order.delivery_address)}</p>
       {order.cancellable && <CancelOrder order={order} onCancelled={setOrder} />}
     </article>
   );
@@ -162,11 +163,14 @@ function PastOrder({ order }: { order: OrderOutput }) {
 }
 
 function OrderBill({ order }: { order: OrderOutput }) {
+  const { customerName } = useGenie();
   return (
     <div className="mt-4 max-w-md drop-shadow-[0_1px_3px_rgb(15_61_42/0.35)]">
       <div className="bill px-5 pt-4">
         <BillItems items={order.items} total={order.total} />
-        <p className="mt-3 text-ink-soft">To {order.delivery_address}</p>
+        <p className="mt-3 text-ink-soft">
+          To {formatRecipient(customerName, order.delivery_address)}
+        </p>
         <ol className="mt-3 border-t border-dashed border-ink-soft pt-3">
           {order.timeline.map(({ status, at }) => (
             <li key={status} className="flex justify-between gap-3 tabular-nums">

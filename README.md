@@ -63,22 +63,22 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 
 ## Feature status
 
-|       | Feature                                                         | Status                                         |
-| ----- | --------------------------------------------------------------- | ---------------------------------------------- |
-| M1    | Sign-up, sign-in, profile with diet, allergens, city and budget | Done                                           |
-| M2    | Commerce API and order simulator                                | Done                                           |
-| M3    | Remote MCP server with the eight required tools                 | Done                                           |
-| M4    | Genie agent: multi-turn, asks when unclear, waits for a yes     | Done                                           |
-| M5    | Guardrails enforced in code                                     | Done                                           |
-| M6    | Evals, 48 cases with the real model                             | Done: 48/48 passed, 0 violations               |
-| G1    | Streaming replies with a readable tool trace                    | Done                                           |
-| G2    | "My usual" from past orders                                     | Done                                           |
-| G3    | Live order status inside the chat                               | Done                                           |
-| Extra | Past chats: reopen and continue any of them                     | Done                                           |
-| Extra | Order history: live status, cancel, old bills, order again      | Done                                           |
-| Bonus | Hinglish and Hindi                                              | Partly: covered by one eval case               |
-| Bonus | Voice: speak to Genie, hear replies                             | Built, needs a browser with speech recognition |
-| Bonus | Group orders, weather suggestions                               | Not built                                      |
+|       | Feature                                                                        | Status                                         |
+| ----- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
+| M1    | Sign-up, sign-in, profile with diet, allergens, city, budget and optional name | Done                                           |
+| M2    | Commerce API and order simulator                                               | Done                                           |
+| M3    | Remote MCP server with the eight required tools                                | Done                                           |
+| M4    | Genie agent: multi-turn, asks when unclear, waits for a yes                    | Done                                           |
+| M5    | Guardrails enforced in code                                                    | Done                                           |
+| M6    | Evals, 48 cases with the real model                                            | Done: 48/48 passed, 0 violations               |
+| G1    | Streaming replies with a readable tool trace                                   | Done                                           |
+| G2    | "My usual" from past orders                                                    | Done                                           |
+| G3    | Live order status inside the chat                                              | Done                                           |
+| Extra | Past chats: reopen and continue any of them                                    | Done                                           |
+| Extra | Order history: live status, cancel, old bills, order again                     | Done                                           |
+| Bonus | Hinglish and Hindi                                                             | Partly: covered by one eval case               |
+| Bonus | Voice: speak to Genie, hear replies                                            | Built, needs a browser with speech recognition |
+| Bonus | Group orders, weather suggestions                                              | Not built                                      |
 
 ### Voice
 
@@ -90,7 +90,7 @@ The browser does the listening and speaking. Chrome sends the recording to Googl
 
 The app runs on Vercel with a Neon Postgres database.
 
-1. Put Neon's pooled connection string in `.env` as `DATABASE_URL`, then run `pnpm db:setup` once.
+1. Put Neon's pooled connection string in `.env` as `DATABASE_URL`, then run `pnpm db:setup`. Run it again before you deploy a version with a new migration; it is safe to repeat.
 2. Import the repository in Vercel and set `DATABASE_URL` and `GOOGLE_GENERATIVE_AI_API_KEY`.
 3. Deploy. [vercel.json](vercel.json) runs the functions in Singapore, so keep the database there too, or change the region.
 

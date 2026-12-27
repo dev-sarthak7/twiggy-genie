@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       initialChat={latestChat ?? { id: crypto.randomUUID(), messages: [] }}
       initialChats={chats}
       initialCart={cart}
+      customerName={user.profile.name}
     >
       <AppShell profile={toProfileDto(user, user.profile)}>{children}</AppShell>
     </GenieProvider>

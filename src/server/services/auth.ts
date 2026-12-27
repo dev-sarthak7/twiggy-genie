@@ -40,6 +40,7 @@ async function createUser(
     if (!user) throw new DomainError('EMAIL_TAKEN', 'An account with this email already exists');
     await tx.insert(profiles).values({
       userId: user.id,
+      name: profile.name,
       diet: profile.diet,
       allergens: profile.allergens,
       city: profile.city,

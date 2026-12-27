@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { addToCartInput, searchInput, signupInput } from '@/server/contracts';
+import { addToCartInput, profileUpdateInput, searchInput, signupInput } from '@/server/contracts';
 import { type Db, withVerifiedTls } from '@/server/db/client';
 import { dishes, orders, restaurants } from '@/server/db/schema';
 import { ALLERGENS } from '@/server/domain/allergens';
@@ -77,6 +77,23 @@ describe('accounts', () => {
     const unknown = await failureOf(logIn(db, { email: 'x@example.com', password: 'whatever12' }));
     expect(wrong.message).toBe(unknown.message);
     expect(await codeOf(signUp(db, account))).toBe('EMAIL_TAKEN');
+  });
+
+  it('keeps the name optional, and changes it only when asked', async () => {
+    const { profile, ...credentials } = account;
+    const named = await signUp(db, {
+      ...credentials,
+      email: 'named@example.com',
+      profile: { ...profile, name: 'Asha Rao' },
+    });
+    const token = await issueToken(db, named, 'session');
+    const user = await authenticate(db, token, ['session']);
+    expect(user.profile.name).toBe('Asha Rao');
+    expect((await createUser(db)).profile.name).toBeNull();
+
+    expect((await updateProfile(db, user, { diet: 'jain' })).name).toBe('Asha Rao');
+    expect((await updateProfile(db, user, { name: null })).name).toBeNull();
+    expect(profileUpdateInput.safeParse({ name: '   ' }).success).toBe(false);
   });
 
   it('keeps session and MCP tokens separate, and rotation revokes the old one', async () => {

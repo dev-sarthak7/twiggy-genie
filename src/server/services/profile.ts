@@ -36,7 +36,8 @@ export async function updateProfile(
       allergens: input.allergens ?? current.allergens,
       city,
       addressLine: input.address_line ?? current.addressLine,
-      // Null is meaningful here: it clears the budget.
+      // Null is meaningful for these two: it clears the value.
+      name: input.name === undefined ? current.name : input.name,
       defaultBudget:
         input.default_budget === undefined ? current.defaultBudget : input.default_budget,
       ...(moved ? resolveLocation(city, input) : {}),
@@ -50,6 +51,7 @@ export async function updateProfile(
 export function toProfileDto(user: Pick<CurrentUser, 'email'>, profile: Profile) {
   return {
     email: user.email,
+    name: profile.name,
     diet: profile.diet,
     allergens: profile.allergens,
     city: profile.city,

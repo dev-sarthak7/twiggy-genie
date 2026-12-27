@@ -1,4 +1,4 @@
-import { formatRupees } from '@/lib/format';
+import { formatRecipient, formatRupees } from '@/lib/format';
 import type { CartOutput, PreviewOutput } from '@/server/contracts';
 
 type BillItem = CartOutput['items'][number];
@@ -30,16 +30,18 @@ export function BillItems({ items, total }: { items: BillItem[]; total: number }
 
 interface BillProps {
   order: Pick<PreviewOutput, 'restaurant' | 'items' | 'total' | 'eta_minutes' | 'delivery_address'>;
+  customerName?: string | null;
 }
 
 /** The order exactly as it would be placed. */
-export function Bill({ order }: BillProps) {
+export function Bill({ order, customerName = null }: BillProps) {
   return (
     <div className="bill px-5 pt-4">
       <p className="mb-2 text-lg font-semibold">{order.restaurant.name}</p>
       <BillItems items={order.items} total={order.total} />
       <p className="mt-3 text-ink-soft">
-        {order.delivery_address}, in about {order.eta_minutes} minutes
+        {formatRecipient(customerName, order.delivery_address)}, in about {order.eta_minutes}{' '}
+        minutes
       </p>
     </div>
   );

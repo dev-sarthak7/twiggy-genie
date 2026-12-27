@@ -20,3 +20,7 @@ const TIME = new Intl.DateTimeFormat('en-IN', { ...IN_INDIA, timeStyle: 'short' 
 
 export const formatDateTime = (iso: string): string => DATE_TIME.format(new Date(iso));
 export const formatTime = (iso: string): string => TIME.format(new Date(iso));
+
+/** The name is optional, so an order may be addressed to the place alone. */
+export const formatRecipient = (name: string | null, address: string): string =>
+  name ? `${name}, ${address}` : address;

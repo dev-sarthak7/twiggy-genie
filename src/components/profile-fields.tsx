@@ -55,6 +55,19 @@ export function ProfileFields({ profile }: { profile?: ProfileView }) {
         </select>
       </label>
       <label className="block">
+        <span className="mb-1 block font-medium">Name</span>
+        <input
+          className="field"
+          name="name"
+          autoComplete="name"
+          defaultValue={profile?.name ?? undefined}
+          maxLength={80}
+        />
+        <span className="mt-1 block text-ink-soft">
+          Optional. Shown on your bill and orders, and never sent to the AI.
+        </span>
+      </label>
+      <label className="block">
         <span className="mb-1 block font-medium">Delivery address</span>
         <input
           className="field"
@@ -112,6 +125,7 @@ function Choice({ type, name, value, label, checked }: ChoiceProps) {
 export function readProfile(form: FormData) {
   const budget = form.get('default_budget');
   return {
+    name: String(form.get('name') ?? '').trim() || null,
     diet: form.get('diet'),
     allergens: form.getAll('allergens'),
     city: form.get('city'),

@@ -52,6 +52,7 @@ export const evalTokenInput = z.object({
 });
 
 const profileFields = z.object({
+  name: z.string().trim().min(1).max(80).nullish(),
   diet: dietField,
   allergens: allergensField,
   city: cityField,

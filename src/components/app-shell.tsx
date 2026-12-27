@@ -62,7 +62,10 @@ function Sidebar({ profile }: { profile: ProfileView }) {
         )}
       </section>
       <Link href="/settings" className="border-t border-steel-line px-6 py-4 hover:bg-white">
-        <span className="block font-medium first-letter:uppercase">{describeDiet(profile)}</span>
+        {profile.name && <span className="block truncate font-medium">{profile.name}</span>}
+        <span className={`block ${profile.name ? 'text-ink-soft' : 'font-medium'}`}>
+          {describeDiet(profile)}
+        </span>
         <span className="line-clamp-2 text-ink-soft">
           Delivers to {profile.address_line}, {profile.city}
         </span>

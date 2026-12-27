@@ -5,6 +5,7 @@ import { parseReply } from '@/lib/reply-text';
 import { type ToolCall, textOf, toolCallsIn, toToolCall } from '@/lib/tool-outcome';
 import type { OrderOutput, PreviewOutput } from '@/server/contracts';
 import { Bill } from './bill';
+import { useGenie } from './genie-provider';
 import { OrderTracker } from './order-tracker';
 import { ToolTraces } from './tool-trace';
 
@@ -76,13 +77,14 @@ function confirmLabel({ total, isStepUp }: Offer): string {
 }
 
 function ToolCard({ call, live }: { call: ToolCall; live: boolean }) {
+  const { customerName } = useGenie();
   const { name, outcome } = call;
   if (outcome.status !== 'ok') return null;
   // The MCP server validates tool output against these same schemas before sending it.
   if (name === 'preview_order') {
     return (
       <div className="max-w-md drop-shadow-[0_1px_3px_rgb(15_61_42/0.35)]">
-        <Bill order={outcome.data as PreviewOutput} />
+        <Bill order={outcome.data as PreviewOutput} customerName={customerName} />
       </div>
     );
   }

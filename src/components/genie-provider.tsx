@@ -26,11 +26,18 @@ interface GenieProviderProps {
   initialChat: StoredChat;
   initialChats: ChatSummary[];
   initialCart: CartOutput;
+  /** From the profile and not from a tool, because tool results are sent to the model. */
+  customerName: string | null;
   children: ReactNode;
 }
 
 /** The open chat, the cart and the list of chats, as every signed-in page sees them. */
-function useGenieState({ initialChat, initialChats, initialCart }: GenieProviderProps) {
+function useGenieState({
+  initialChat,
+  initialChats,
+  initialCart,
+  customerName,
+}: GenieProviderProps) {
   const router = useRouter();
   const speaker = useSpeaker();
   const chats = useChatList(initialChats);
@@ -66,6 +73,7 @@ function useGenieState({ initialChat, initialChats, initialCart }: GenieProvider
     problem: error ? readChatError(error) : null,
     canRetry: canRetry(error, messages.at(-1)),
     cart,
+    customerName,
     chats: chats.items,
     draft,
     setDraft,

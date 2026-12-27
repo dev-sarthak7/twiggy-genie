@@ -39,6 +39,8 @@ export const profiles = pgTable('profiles', {
   userId: uuid('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
+  /** Optional, and only for the user's own pages. No tool returns it, so no model sees it. */
+  name: text('name'),
   diet: dietEnum('diet').notNull(),
   allergens: allergenEnum('allergens').array().notNull(),
   city: cityEnum('city').notNull(),

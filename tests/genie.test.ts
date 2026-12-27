@@ -15,6 +15,7 @@ import type { CurrentUser } from '@/server/services/auth';
 import { addToCart } from '@/server/services/cart';
 import { findChat, findLatestChat, listChats, saveChat } from '@/server/services/chats';
 import { listOrders, listPastOrders } from '@/server/services/orders';
+import { updateProfile } from '@/server/services/profile';
 import { createTestDb, createUser } from './support';
 
 let db: Db;
@@ -309,6 +310,19 @@ describe('agent context', () => {
       'That has tree nuts.',
     );
     expect(outcomes[0]).toMatchObject({ status: 'failed', code: 'ALLERGEN_CONFLICT' });
+  });
+
+  it('never tells the model the name of the user', async () => {
+    const { chat: nameless } = await startWithCart();
+    const profile = await updateProfile(db, nameless.user, { name: 'Zubeida Quill' });
+    const chat = new Conversation({ ...nameless.user, profile });
+    await chat.say('the bill please', { tool: 'view_cart' }, PREVIEW, 'Shall I place it?');
+    await chat.say('yes', chat.place, { tool: 'track_order' }, 'Done.');
+
+    expect(await chat.orderCount()).toBe(1);
+    expect(profile.name).toBe('Zubeida Quill');
+    expect(JSON.stringify(chat.history)).not.toContain('Zubeida');
+    expect(buildInstructions(chat.user, [], new Date())).not.toContain('Zubeida');
   });
 
   it('remembers what the user ordered before', async () => {
