@@ -160,6 +160,8 @@ The server can prove that a preview happened, but not that a person saw it. Geni
 
 **Voice in the browser, not on the server.** The Web Speech API adds no cost, no delay and no audio handling to the backend, and speech becomes text before it reaches Genie, so every rule applies unchanged. The cost is that recognition quality depends on the browser, and some browsers have none. Browsers often write dish names as English words, such as "Italy" for idli, so `src/lib/dish-words.ts` corrects a fixed list of them before the text is sent. A list is predictable and testable, but it only knows the mistakes written in it. Genie's instructions cover the rest. Someone listening may not see the bill, so code adds the server's total to the spoken reply if the model left it out.
 
+**Dark mode in a cookie.** The choice is saved in the browser, not in the profile. The server reads it before it renders, so the page never flashes white first, and it also works on the login page. Each colour in `globals.css` has a light and a dark value side by side, so components do not know which mode is on.
+
 **Embedded Postgres in development.** Without `DATABASE_URL` the app uses PGlite, so setup needs no database install. Both run the same migrations.
 
 ## Security and privacy

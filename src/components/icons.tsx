@@ -67,7 +67,7 @@ export const LeafMark = () => (
     <path d="M4 28C2 13 12 3 29 3c0 17-10 27-25 25Z" className="fill-leaf" />
     <path
       d="M4 28 22 10M11 21v-8M15.5 16.5V9M11 21h8M15.5 16.5H23"
-      className="fill-none stroke-white stroke-[1.75]"
+      className="fill-none stroke-on-leaf stroke-[1.75]"
       strokeLinecap="round"
     />
   </svg>

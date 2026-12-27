@@ -15,7 +15,7 @@ export function CartSheet() {
       {count > 0 && (
         <button
           type="button"
-          className="flex w-full items-center justify-between gap-3 rounded-md bg-leaf-deep px-4 py-2.5 text-left text-white hover:bg-leaf"
+          className="flex w-full items-center justify-between gap-3 rounded-md bg-leaf-deep px-4 py-2.5 text-left text-white hover:brightness-125"
           onClick={() => dialog.current?.showModal()}
         >
           <span className="truncate">
@@ -28,7 +28,7 @@ export function CartSheet() {
         ref={dialog}
         aria-label="Your cart"
         closedby="any"
-        className="leaf mx-auto mt-auto max-h-[85dvh] w-full max-w-lg rounded-t-xl p-5 backdrop:bg-ink/50 sm:mb-auto sm:rounded-xl"
+        className="leaf mx-auto mt-auto max-h-[85dvh] w-full max-w-lg rounded-t-xl p-5 backdrop:bg-black/50 sm:mb-auto sm:rounded-xl"
       >
         <CartPanel onLeave={close} />
         <button type="button" className="button-quiet mt-5 w-full py-2.5" onClick={close}>

@@ -67,7 +67,7 @@ export function CartPanel({ onLeave }: { onLeave?: () => void }) {
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-md bg-white px-3 py-2 text-chilli">
+        <p role="alert" className="mt-3 rounded-md bg-paper px-3 py-2 text-chilli">
           {error}
         </p>
       )}

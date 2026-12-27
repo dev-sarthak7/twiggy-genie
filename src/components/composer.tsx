@@ -34,7 +34,7 @@ export function Composer() {
       )}
       <form
         onSubmit={submit}
-        className={`flex items-center gap-1.5 rounded-xl border bg-white p-1.5 has-[input:focus-visible]:border-leaf has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-leaf-tint ${
+        className={`flex items-center gap-1.5 rounded-xl border bg-paper p-1.5 has-[input:focus-visible]:border-leaf has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-leaf-tint ${
           listening ? 'border-turmeric bg-turmeric-tint' : 'border-ink-soft/50'
         }`}
       >
@@ -54,7 +54,9 @@ export function Composer() {
             aria-label={listening ? 'Stop and send' : 'Speak to Genie'}
             title={listening ? 'Stop and send' : 'Speak to Genie'}
             className={`shrink-0 rounded-md p-2 disabled:opacity-50 ${
-              listening ? 'bg-turmeric motion-safe:animate-pulse' : 'text-leaf hover:bg-leaf-tint'
+              listening
+                ? 'bg-turmeric text-black motion-safe:animate-pulse'
+                : 'text-leaf hover:bg-leaf-tint'
             }`}
             disabled={busy}
             onClick={toggleListening}
@@ -72,7 +74,7 @@ export function Composer() {
             <label className="flex items-center gap-2">
               Speak in
               <select
-                className="rounded-md border border-steel-line bg-white px-2 py-0.5 text-ink"
+                className="rounded-md border border-steel-line bg-paper px-2 py-0.5 text-ink"
                 value={language}
                 disabled={listening}
                 onChange={(event) => setLanguage(event.target.value as SpeechLanguage)}

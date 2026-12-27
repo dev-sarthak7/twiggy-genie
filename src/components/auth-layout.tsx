@@ -30,7 +30,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
             Nothing is ordered until you say yes.
           </p>
           <div className="mt-10 hidden lg:block" aria-hidden="true">
-            <p className="ml-auto w-fit rounded-xl rounded-br-sm bg-leaf px-4 py-2.5">
+            <p className="ml-auto w-fit rounded-xl rounded-br-sm bg-leaf px-4 text-on-leaf py-2.5">
               do dosa aur coffee, 350 ke andar
             </p>
             <div className="mt-5 max-w-sm text-ink">

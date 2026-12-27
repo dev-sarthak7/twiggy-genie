@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Anek_Devanagari, Anek_Latin } from 'next/font/google';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
+import { readTheme, THEME_COOKIE } from '@/lib/theme';
 import './globals.css';
 
 // One family in both scripts, because people order in English, Hindi and a mix of the two.
@@ -20,18 +22,33 @@ export const metadata: Metadata = {
   description: 'Order food by saying what you feel like eating.',
 };
 
-export const viewport: Viewport = {
-  themeColor: '#eef2f0',
-  // The page shrinks when a phone's keyboard opens, so the message box stays in view.
-  interactiveWidget: 'resizes-content',
-};
+const getTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** The colour of a phone browser's own bars, matching --color-steel. */
+const BAR_COLOR = { light: '#eef2f0', dark: '#272828' };
+
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await getTheme();
+  return {
+    themeColor:
+      theme === 'system'
+        ? [
+            { media: '(prefers-color-scheme: light)', color: BAR_COLOR.light },
+            { media: '(prefers-color-scheme: dark)', color: BAR_COLOR.dark },
+          ]
+        : BAR_COLOR[theme],
+    // The page shrinks when a phone's keyboard opens, so the message box stays in view.
+    interactiveWidget: 'resizes-content',
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     // Browser extensions add attributes to <html> before React loads, which React would report as a
     // mismatch. This silences that for this one element only, not for anything inside it.
     <html
       lang="en-IN"
+      data-theme={await getTheme()}
       className={`${latin.variable} ${devanagari.variable}`}
       suppressHydrationWarning
     >

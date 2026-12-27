@@ -3,21 +3,38 @@
 @theme {
   --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), system-ui, sans-serif;
 
-  --color-leaf-deep: #0f3d2a;
-  --color-leaf: #1b6b46;
-  --color-leaf-tint: #ddeedf;
-  --color-steel: #eef2f0;
-  --color-steel-line: #cfd9d3;
+  /* Each colour is light-dark(by day, by night). `color-scheme` below decides which one is used. */
+  --color-page: light-dark(#ffffff, #1f2020);
+  --color-paper: light-dark(#ffffff, #303131);
+  --color-steel: light-dark(#eef2f0, #272828);
+  --color-steel-line: light-dark(#cfd9d3, #4b4d4c);
+  --color-ink: light-dark(#14261d, #ececec);
+  --color-ink-soft: light-dark(#52665b, #b0b2b1);
+  --color-leaf: light-dark(#1b6b46, #72b98d);
+  --color-leaf-strong: light-dark(#0f3d2a, #97d0ab);
+  --color-leaf-tint: light-dark(#ddeedf, #3c3e3d);
+  --color-leaf-deep: light-dark(#0f3d2a, #161717);
+  --color-on-leaf: light-dark(#ffffff, #10231a);
   --color-turmeric: #f0ae1d;
-  --color-turmeric-tint: #fdf0cf;
-  --color-chilli: #b0301c;
-  --color-ink: #14261d;
-  --color-ink-soft: #52665b;
+  --color-turmeric-tint: light-dark(#fdf0cf, #3d3315);
+  --color-chilli: light-dark(#b0301c, #f2917d);
 }
 
 @layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-white text-ink antialiased;
+    @apply bg-page text-ink antialiased;
     font-size: 1.0625rem;
     line-height: 1.5;
   }
@@ -35,7 +52,7 @@
 
 @layer components {
   .field {
-    @apply block w-full rounded-md border border-steel-line bg-white px-3 py-2.5;
+    @apply block w-full rounded-md border border-steel-line bg-paper px-3 py-2.5;
   }
 
   .heading {
@@ -43,11 +60,11 @@
   }
 
   .link {
-    @apply font-medium text-leaf underline underline-offset-4 hover:text-leaf-deep;
+    @apply font-medium text-leaf underline underline-offset-4 hover:text-leaf-strong;
   }
 
   .nav-row {
-    @apply rounded-md px-2 py-1.5 hover:bg-white disabled:opacity-50 aria-[current]:bg-leaf-tint aria-[current]:font-medium;
+    @apply rounded-md px-2 py-1.5 hover:bg-paper disabled:opacity-50 aria-[current]:bg-leaf-tint aria-[current]:font-medium;
   }
 
   /* A banana leaf: a pale midrib, off to one side so that text stays clear of it, with veins. */
@@ -75,18 +92,18 @@
   }
 
   .button {
-    @apply inline-flex items-center justify-center rounded-md bg-leaf px-4 py-2.5 font-semibold text-white hover:bg-leaf-deep disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-md bg-leaf px-4 py-2.5 font-semibold text-on-leaf hover:bg-leaf-strong disabled:opacity-50;
   }
 
   .button-quiet {
-    @apply rounded-md border border-steel-line bg-white px-3 py-1.5 font-medium text-ink hover:border-leaf disabled:opacity-50;
+    @apply rounded-md border border-steel-line bg-paper px-3 py-1.5 font-medium text-ink hover:border-leaf disabled:opacity-50;
   }
 
   /* A paper bill, torn off along its lower edge. */
   .bill {
     --tooth: 7px;
     padding-bottom: calc(1.25rem + var(--tooth));
-    background: white;
+    background: var(--color-paper);
     mask:
       conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) bottom
       / calc(var(--tooth) * 2) var(--tooth) repeat-x,

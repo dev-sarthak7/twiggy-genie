@@ -3,6 +3,7 @@ import { ALLERGENS } from '@/server/domain/allergens';
 import { CITIES } from '@/server/domain/cities';
 import { DIETS, type Diet } from '@/server/domain/diet';
 import type { toProfileDto } from '@/server/services/profile';
+import { Choice } from './choice';
 
 export type ProfileView = ReturnType<typeof toProfileDto>;
 
@@ -95,30 +96,6 @@ export function ProfileFields({ profile }: { profile?: ProfileView }) {
         </span>
       </label>
     </>
-  );
-}
-
-interface ChoiceProps {
-  type: 'radio' | 'checkbox';
-  name: string;
-  value: string;
-  label: string;
-  checked: boolean;
-}
-
-function Choice({ type, name, value, label, checked }: ChoiceProps) {
-  return (
-    <label className="cursor-pointer rounded-md border border-steel-line px-3 py-1.5 first-letter:uppercase has-checked:border-leaf has-checked:bg-leaf-tint has-checked:font-medium has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-turmeric">
-      <input
-        className="sr-only"
-        type={type}
-        name={name}
-        value={value}
-        defaultChecked={checked}
-        required={type === 'radio'}
-      />
-      <span className="inline-block first-letter:uppercase">{label}</span>
-    </label>
   );
 }
 

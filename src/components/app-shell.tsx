@@ -61,7 +61,7 @@ function Sidebar({ profile }: { profile: ProfileView }) {
           <p className="px-2 text-ink-soft">Your chats are kept here.</p>
         )}
       </section>
-      <Link href="/settings" className="border-t border-steel-line px-6 py-4 hover:bg-white">
+      <Link href="/settings" className="border-t border-steel-line px-6 py-4 hover:bg-paper">
         {profile.name && <span className="block truncate font-medium">{profile.name}</span>}
         <span className={`block ${profile.name ? 'text-ink-soft' : 'font-medium'}`}>
           {describeDiet(profile)}
