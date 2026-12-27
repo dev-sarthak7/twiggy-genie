@@ -8,6 +8,7 @@ import { CITIES, parseCity } from './domain/cities';
 import { DIETS, VEG_TYPES } from './domain/diet';
 import { MAX_DISH_QUANTITY } from './domain/limits';
 import { ORDER_STAGES } from './domain/order-lifecycle';
+import { THEMES } from './domain/theme';
 
 const rupees = z.number().int().nonnegative();
 
@@ -69,7 +70,9 @@ const credentials = z.object({
 
 export const signupInput = credentials.extend({ profile: profileFields });
 export const loginInput = credentials;
-export const profileUpdateInput = profileFields.partial();
+export const profileUpdateInput = profileFields.partial().extend({
+  theme: z.enum(THEMES).optional(),
+});
 
 export const chatId = z.uuid();
 export const chatInput = z.object({

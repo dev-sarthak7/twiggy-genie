@@ -96,6 +96,21 @@ describe('accounts', () => {
     expect(profileUpdateInput.safeParse({ name: '   ' }).success).toBe(false);
   });
 
+  it('starts in light mode and remembers the theme of each user', async () => {
+    const [asha, ravi] = [await createUser(db), await createUser(db)];
+    expect(asha.profile.theme).toBe('light');
+
+    const profile = await updateProfile(db, asha, { theme: 'dark' });
+    const token = await issueToken(db, asha.id, 'session');
+    const nextSession = await authenticate(db, token, ['session']);
+    expect(nextSession.profile.theme).toBe('dark');
+    expect((await updateProfile(db, { ...asha, profile }, { diet: 'jain' })).theme).toBe('dark');
+
+    const other = await issueToken(db, ravi.id, 'session');
+    expect((await authenticate(db, other, ['session'])).profile.theme).toBe('light');
+    expect(profileUpdateInput.safeParse({ theme: 'purple' }).success).toBe(false);
+  });
+
   it('keeps session and MCP tokens separate, and rotation revokes the old one', async () => {
     const user = await createUser(db);
     const session = await issueToken(db, user.id, 'session');

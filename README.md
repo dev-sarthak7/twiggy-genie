@@ -76,7 +76,7 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 | G3    | Live order status inside the chat                                              | Done                                           |
 | Extra | Past chats: reopen and continue any of them                                    | Done                                           |
 | Extra | Order history: live status, cancel, old bills, order again                     | Done                                           |
-| Extra | Dark mode: light, dark or match the device, in Settings                        | Done                                           |
+| Extra | Dark mode: light by default, the choice is saved for each user                 | Done                                           |
 | Bonus | Hinglish and Hindi                                                             | Partly: covered by one eval case               |
 | Bonus | Voice: speak to Genie, hear replies                                            | Built, needs a browser with speech recognition |
 | Bonus | Group orders, weather suggestions                                              | Not built                                      |

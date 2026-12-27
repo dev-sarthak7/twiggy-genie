@@ -18,11 +18,13 @@ import {
 import { ALLERGENS } from '../domain/allergens';
 import { CITIES } from '../domain/cities';
 import { DIETS, VEG_TYPES } from '../domain/diet';
+import { DEFAULT_THEME, THEMES } from '../domain/theme';
 
 export const dietEnum = pgEnum('diet', DIETS);
 export const vegTypeEnum = pgEnum('veg_type', VEG_TYPES);
 export const allergenEnum = pgEnum('allergen', ALLERGENS);
 export const cityEnum = pgEnum('city', CITIES);
+export const themeEnum = pgEnum('theme', THEMES);
 export const tokenKindEnum = pgEnum('token_kind', ['session', 'mcp']);
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
@@ -49,6 +51,7 @@ export const profiles = pgTable('profiles', {
   lng: doublePrecision('lng').notNull(),
   /** Rupees. Null means the user has not set a default budget. */
   defaultBudget: integer('default_budget'),
+  theme: themeEnum('theme').notNull().default(DEFAULT_THEME),
 });
 
 export const authTokens = pgTable(

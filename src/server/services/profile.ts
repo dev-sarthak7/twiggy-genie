@@ -35,6 +35,7 @@ export async function updateProfile(
       diet: input.diet ?? current.diet,
       allergens: input.allergens ?? current.allergens,
       city,
+      theme: input.theme ?? current.theme,
       addressLine: input.address_line ?? current.addressLine,
       // Null is meaningful for these two: it clears the value.
       name: input.name === undefined ? current.name : input.name,
@@ -57,5 +58,6 @@ export function toProfileDto(user: Pick<CurrentUser, 'email'>, profile: Profile)
     city: profile.city,
     address_line: profile.addressLine,
     default_budget: profile.defaultBudget,
+    theme: profile.theme,
   };
 }

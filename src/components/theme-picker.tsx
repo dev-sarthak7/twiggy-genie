@@ -1,39 +1,48 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { THEME_COOKIE, THEMES, type Theme } from '@/lib/theme';
+import { useState } from 'react';
+import { callApi, messageOf } from '@/lib/api-client';
+import { THEMES, type Theme } from '@/server/domain/theme';
 import { Choice } from './choice';
+import { FormError } from './form-error';
 
-const ONE_YEAR_IN_SECONDS = 365 * 24 * 60 * 60;
+const LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'Match my device' };
 
-/** Kept in a cookie, not in the profile, so the server knows it before anyone has signed in. */
+/** Saved in the profile, so the choice follows the user to every device they sign in on. */
 export function ThemePicker({ current }: { current: Theme }) {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
 
-  function choose(theme: Theme) {
-    // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is still missing in some browsers.
-    document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=${ONE_YEAR_IN_SECONDS}; samesite=lax`;
+  async function choose(theme: Theme) {
     // Change the colours at once. The refresh then updates what the server rendered.
     document.documentElement.dataset.theme = theme;
-    router.refresh();
+    setError(null);
+    try {
+      await callApi('/api/me', 'PATCH', { theme });
+      router.refresh();
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
   }
 
   return (
     <fieldset>
       <legend className="sr-only">Appearance</legend>
       <div className="flex flex-wrap gap-2">
-        {(Object.keys(THEMES) as Theme[]).map((theme) => (
+        {THEMES.map((theme) => (
           <Choice
             key={theme}
             type="radio"
             name="theme"
             value={theme}
-            label={THEMES[theme]}
+            label={LABELS[theme]}
             checked={theme === current}
-            onChange={() => choose(theme)}
+            onChange={() => void choose(theme)}
           />
         ))}
       </div>
+      <FormError message={error} />
     </fieldset>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Anek_Devanagari, Anek_Latin } from 'next/font/google';
-import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
-import { readTheme, THEME_COOKIE } from '@/lib/theme';
+import { DEFAULT_THEME } from '@/server/domain/theme';
+import { getPageUser } from '@/server/http/page-user';
 import './globals.css';
 
 // One family in both scripts, because people order in English, Hindi and a mix of the two.
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: 'Order food by saying what you feel like eating.',
 };
 
-const getTheme = async () => readTheme((await cookies()).get(THEME_COOKIE)?.value);
+const getTheme = async () => (await getPageUser())?.profile.theme ?? DEFAULT_THEME;
 
 /** The colour of a phone browser's own bars, matching --color-steel. */
 const BAR_COLOR = { light: '#eef2f0', dark: '#272828' };
