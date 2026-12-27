@@ -22,11 +22,16 @@ function toSpokenText(text: string, language: SpeechLanguage): string {
     .trim();
 }
 
+/** Splits after each line and sentence. The full stop in a numbered list, "1. Naan", is neither. */
+const toSentences = (text: string) => text.split(/\n|(?<=[^\d\s][.?!।])\s+/);
+
 /**
- * What to read aloud for a finished reply. Someone listening may not see the bill, so when the
+ * What to read aloud for a finished reply, one sentence at a time so there can be pauses between. Someone listening may not see the bill, so when the
  * reply asks for a yes, the server's total is always spoken, even if the model left it out.
  */
-export function spokenReply(message: UIMessage): { text: string; language: SpeechLanguage } | null {
+export function spokenReply(
+  message: UIMessage,
+): { sentences: string[]; language: SpeechLanguage } | null {
   const reply = message.parts
     .flatMap((part) => (part.type === 'text' && part.text.trim() ? [part.text.trim()] : []))
     .join('\n');
@@ -39,5 +44,5 @@ export function spokenReply(message: UIMessage): { text: string; language: Speec
     lines.push(language === 'hi-IN' ? `बिल का कुल ${total} है।` : `The bill comes to ${total}.`);
   }
   const text = toSpokenText(lines.join('\n'), language);
-  return text ? { text, language } : null;
+  return text ? { sentences: toSentences(text), language } : null;
 }

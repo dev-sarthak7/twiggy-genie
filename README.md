@@ -82,7 +82,7 @@ If an order is above ₹2,000 or the user's default budget, the first `place_ord
 
 ### Voice
 
-Tap the microphone, choose English or Hindi, and speak. Genie sends what it heard and reads its reply aloud. Speech recognition works in Chrome, Edge and Safari; other browsers do not show the microphone button. Dish names that browsers often mishear are corrected to the menu's spelling, for example "Italy sambhar" to "idli sambar". A spoken yes goes through the same consent check as a typed one, and when Genie asks for that yes aloud, it always says the bill's total.
+Tap the microphone, choose English or Hindi, and speak. Genie sends what it heard and reads its reply aloud, with a short pause after each sentence. Speech recognition works in Chrome, Edge and Safari; other browsers do not show the microphone button. Dish names that browsers often mishear are corrected to the menu's spelling, for example "Italy sambhar" to "idli sambar". A spoken yes goes through the same consent check as a typed one, and when Genie asks for that yes aloud, it always says the bill's total.
 
 The browser does the listening and speaking. Chrome sends the recording to Google for this; Twiggy receives only the text.
 

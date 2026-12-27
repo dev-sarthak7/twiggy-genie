@@ -54,7 +54,7 @@ function useGenieState({
       void chats.refresh();
       if (!readAloud || isAbort || isError || isDisconnect) return;
       const spoken = spokenReply(message);
-      if (spoken) speaker.speak(spoken.text, spoken.language);
+      if (spoken) speaker.speak(spoken.sentences, spoken.language);
     },
   });
   const { messages, status, error } = chat;

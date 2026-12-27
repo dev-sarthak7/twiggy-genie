@@ -93,24 +93,44 @@ export function useDictation(language: SpeechLanguage, onHeard: (text: string) =
   return { supported, listening, heard, problem, start, stop };
 }
 
-/** Text to speech. Starting a new reading replaces the current one. */
+/** The silence between two sentences, so a listener can take in one dish or price at a time. */
+const PAUSE_MS = 700;
+
+/** Text to speech, with a pause after each sentence. A new reading replaces the current one. */
 export function useSpeaker() {
   const supported = useSupport(() => 'speechSynthesis' in window);
+  // The sentence being read, or null once stopped. Without this reference, Chrome can discard the
+  // utterance early and never report its end.
+  const current = useRef<SpeechSynthesisUtterance | null>(null);
 
   const stop = useCallback(() => {
+    current.current = null;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }, []);
 
   const speak = useCallback(
-    (text: string, language: SpeechLanguage) => {
+    (sentences: string[], language: SpeechLanguage) => {
       if (!('speechSynthesis' in window)) return;
       stop();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language;
       // Android writes en_IN where other platforms write en-IN.
       const voices = window.speechSynthesis.getVoices();
-      utterance.voice = voices.find(({ lang }) => lang.replace('_', '-') === language) ?? null;
-      window.speechSynthesis.speak(utterance);
+      const voice = voices.find(({ lang }) => lang.replace('_', '-') === language) ?? null;
+
+      function read([sentence, ...rest]: string[]) {
+        if (sentence === undefined) return;
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        utterance.lang = language;
+        utterance.voice = voice;
+        utterance.onend = () => {
+          setTimeout(() => {
+            // Something else may have been read, or the reading stopped, during the pause.
+            if (current.current === utterance) read(rest);
+          }, PAUSE_MS);
+        };
+        current.current = utterance;
+        window.speechSynthesis.speak(utterance);
+      }
+      read(sentences);
     },
     [stop],
   );
